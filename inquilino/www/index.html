@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="nativo.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LHDF Aluguéis — Inquilino</title>
+<meta name="claude:search" content="App do inquilino para organizar o aluguel: contrato, vencimentos e pagamentos com comprovantes e recibos, documentos em pastas, contas da casa, pedidos de manutenção com fotos e checklist de saída. Funciona no celular, instalável na tela inicial, com dados guardados no próprio aparelho.">
+<meta name="theme-color" content="#0b1433">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LHDF Inquilino">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8f8,#061418);--card:light-dark(#fff,#0f2730);--ink:light-dark(#0b1433,#e7f2f3);--mut:light-dark(#566479,#97acb3);--line:light-dark(#dde7e8,#1d3d47);--navy:#0b1433;--acc:#0f8f94;--teal:#4fc1c6;--warn:#e8452c;--sun:#f7e463;--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}.ghost{background:transparent}.perigo{color:var(--warn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;border:0}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.zap{background:var(--ok)}
+.dica{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.topo{background:var(--navy);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 0}
+.topo .in{max-width:1000px;margin:0 auto}
+.marca{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;padding:0;border:0;background:none;border-radius:14px;flex:none}
+.topo h1{font-size:clamp(22px,5vw,34px);font-weight:800}
+.topo p{margin:2px 0 12px;color:#bfe6e8;font-size:14px}
+nav.abas{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.abas button{background:transparent;border:0;border-radius:10px 10px 0 0;color:#bfe6e8;padding:0 14px;flex:none}
+nav.abas button[aria-current=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header class="topo"><div class="in">
+  <div class="marca"><button class="logo" data-act="manual" aria-label="Abrir o manual" title="Manual">
+    <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0f8f94"/><path d="M14 31 32 16l18 15" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 28v20h26V28" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="36" r="5" fill="#f7e463"/><path d="M32 41v8M32 45h4" stroke="#f7e463" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="14" r="7" fill="#0b1433"/><path d="M50 10.3v.3M50 13.6v4.4" stroke="#4fc1c6" stroke-width="2.6" stroke-linecap="round"/></svg>
+  </button><div style="flex:1"><h1>LHDF Aluguéis</h1><p>Inquilino • seus dados ficam só neste aparelho</p></div><button id="btnInst" data-act="instalar" hidden style="background:var(--teal);color:#0b1433;border:0;flex:none">Instalar app</button></div>
+  <nav class="abas" id="abas">
+    <button data-tab="inicio">Início</button><button data-tab="pagamentos">Pagamentos</button><button data-tab="documentos">Documentos</button>
+    <button data-tab="casa">Contas da casa</button><button data-tab="manutencao">Manutenção</button><button data-tab="contrato">Contrato</button>
+  </nav>
+</div></header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:18px 16px 90px}
+.cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.cab h2{font-size:23px}
+.hero{background:var(--navy);color:#fff;border-radius:18px;padding:20px;display:grid;gap:6px;margin-bottom:14px}
+.hero small{color:#bfe6e8}.hero b{font:800 clamp(30px,8vw,44px)/1.05 "Red Hat Display",sans-serif}
+.hero.w{background:var(--warn)}.hero.ok{background:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font:800 24px/1.1 "Red Hat Display",sans-serif}.stat span{color:var(--mut);font-size:13px}
+.lista{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:13px 16px;min-height:60px;font-weight:400;color:inherit;text-decoration:none}
+.item:last-child{border-bottom:0}.item:hover{background:light-dark(#eef6f6,#12323b)}
+.item .tx{flex:1}.item strong{display:block;font-weight:600}.item small{color:var(--mut);display:block}
+.tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:light-dark(#e3f4f4,#123a40);color:light-dark(#0b6b70,#7fdde1);flex:none}
+.tag.w{background:light-dark(#fde8e5,#4a1610);color:var(--warn)}.tag.n{background:var(--line);color:var(--ink)}
+.vazio{padding:24px 16px;color:var(--mut);text-align:center}
+h3.sec{font-size:18px;margin:22px 0 10px}
+.pastas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:16px}
+.pasta{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:start;min-height:80px;display:flex;flex-direction:column;justify-content:space-between}
+.pasta[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.pasta b{font-size:15px}.pasta span{color:var(--mut);font-size:13px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.ck:last-child{border-bottom:0}.ck input{width:24px;height:24px;flex:none;margin-top:1px}
+.ck.feito span{text-decoration:line-through;color:var(--mut)}
+#aviso{display:none;background:var(--sun);color:#0b1433;padding:12px 16px;font-weight:600}
+</style>
+<div id="aviso"></div>
+<main id="app"><p class="vazio">Carregando…</p></main>
+
+<style>
+.fundo{position:fixed;inset:0;background:rgba(5,15,20,.6);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 10px;z-index:10}
+.fundo.on{display:flex}
+.janela{background:var(--bg);border-radius:18px;width:100%;max-width:680px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.janela header{display:flex;gap:8px;align-items:center;margin-bottom:12px}.janela header h2{flex:1;font-size:22px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.campo label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.campo input,.campo select,.campo textarea{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.campo.largo{grid-column:1/-1}
+.acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+.bloco h3{font-size:17px;margin-bottom:6px}
+.arqs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.arq{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;font-size:14px;max-width:100%}
+.arq button{min-height:34px;padding:0 10px}
+.arq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.manual details{border-top:1px solid var(--line);padding:2px 0}.manual summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.manual ol,.manual ul{margin:0 0 10px;padding-inline-start:22px}.manual li{margin:3px 0}
+#fabZap{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:8px;background:var(--ok);color:#fff;font-weight:700;text-decoration:none;border-radius:99px;padding:0 18px 0 14px;min-height:52px;box-shadow:0 8px 24px rgba(0,0,0,.25)}#fabZap[hidden]{display:none}
+.vc{display:grid;gap:8px}.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fotos img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:30;max-width:90vw}
+</style>
+<div class="fundo" id="modal"><div class="janela" id="janela"></div></div>
+<div class="fundo" id="conf"><div class="janela" style="max-width:420px"><h2 id="confTxt" style="font-size:19px;margin-bottom:14px"></h2><div class="acoes"><button id="confNao">Cancelar</button><button class="pri" id="confSim">Confirmar</button></div></div></div>
+<div id="toast" role="status"></div>
+<a id="fabZap" class="fab" hidden target="_blank" rel="noopener" aria-label="Falar com o locador no WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3 1 2.6 1.1 2.8.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg><span>Locador</span></a>
+
+<script src="jspdf.umd.min.js" defer></script>
+<script src="qrcode.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---------- armazenamento (IndexedDB no aparelho) ----------
+let DB=null;const R=new Map();
+const abrirDB=()=>new Promise((ok,er)=>{const q=indexedDB.open('lhdf-inquilino',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('reg',{keyPath:'id'});d.createObjectStore('arq',{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>er(q.error)});
+const tx=(st,m,f)=>new Promise((ok,er)=>{const t=DB.transaction(st,m),s=t.objectStore(st),r=f(s);t.oncomplete=()=>ok(r?.result);t.onerror=()=>er(t.error)});
+const salvar=async r=>{r.atualizado=new Date().toISOString();await tx('reg','readwrite',s=>s.put(r));R.set(r.id,r);render()};
+const apagar=async id=>{await tx('reg','readwrite',s=>s.delete(id));R.delete(id);render()};
+const getArq=id=>tx('arq','readonly',s=>s.get(id));
+const delArq=id=>tx('arq','readwrite',s=>s.delete(id));
+const uid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function guardarArquivo(f){let blob=f,type=f.type||'application/octet-stream',nome=f.name||'arquivo';
+  if(/^image\/(jpeg|png|webp)/.test(type)&&f.size>900000){try{const u=URL.createObjectURL(f),img=await new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=u});
+    const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));type='image/jpeg';nome=nome.replace(/\.\w+$/,'')+'.jpg'}catch{}}
+  const id=uid('a');await tx('arq','readwrite',s=>s.put({id,nome,type,blob}));return id}
+const tipo=t=>[...R.values()].filter(r=>r.tipo===t);
+const CT=()=>R.get('contrato')||{};
+
+// ---------- formatos ----------
+const moeda=v=>v==null||v===''||isNaN(v)?'-':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pd=s=>{if(!s)return null;const[y,m,d]=String(s).split('-').map(Number);return y&&m&&d?new Date(y,m-1,d):null};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const br=s=>{const d=pd(s);return d?d.toLocaleDateString('pt-BR'):'-'};
+const hoje=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const DIA=864e5,num=s=>{s=String(s??'').trim();if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s)};
+const decBr=v=>v==null||v===''?'':String(v).replace('.',',');
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const mesStr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,mesBr=m=>{const[y,mm]=m.split('-');return MESES[mm-1]+'/'+y},mesLongo=m=>{const[y,mm]=m.split('-');return MESL[mm-1]+' de '+y};
+const mesMais=(m,n)=>{const[y,mm]=m.split('-').map(Number);return mesStr(new Date(y,mm-1+n,1))};
+const somaMeses=(d,n)=>{const a=new Date(d.getFullYear(),d.getMonth()+n,1),u=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();return new Date(a.getFullYear(),a.getMonth(),Math.min(d.getDate(),u))};
+const dif=(a,b)=>{if(b<=a)return'0 dias';let an=b.getFullYear()-a.getFullYear(),me=b.getMonth()-a.getMonth(),di=b.getDate()-a.getDate();if(di<0){me--;di+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(me<0){an--;me+=12}
+  const p=[];if(an)p.push(an+(an==1?' ano':' anos'));if(me)p.push(me+(me==1?' mês':' meses'));if(di)p.push(di+(di==1?' dia':' dias'));return p.length?(p.length==1?p[0]:p.slice(0,-1).join(', ')+' e '+p.at(-1)):'0 dias'};
+const pctBr=p=>(p>=0?'+':'')+p.toFixed(2).replace('.',',')+'%';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)};
+function confirmar(msg,ok='Confirmar'){return new Promise(res=>{$('#confTxt').textContent=msg;$('#confSim').textContent=ok;$('#conf').classList.add('on');const f=v=>{$('#conf').classList.remove('on');res(v)};$('#confSim').onclick=()=>f(true);$('#confNao').onclick=()=>f(false)})}
+let modal=null;const abrirModal=h=>{$('#janela').innerHTML=h;$('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'});const fz=$('#fabZap');if(fz)fz.hidden=true};
+const fechar=()=>{modal=null;$('#modal').classList.remove('on');render()};
+const zapLink=(fone,t)=>{fone=String(fone||'').replace(/\D/g,'');return `https://wa.me/${fone?(fone.length<=11?'55'+fone:fone):''}?text=${encodeURIComponent(t)}`};
+
+// ---------- regras do aluguel ----------
+let IDX_OF={"IPCA":{"2025-01":0.16,"2025-02":1.31,"2025-03":0.56,"2025-04":0.43,"2025-05":0.26,"2025-06":0.24,"2025-07":0.26,"2025-08":-0.11,"2025-09":0.48,"2025-10":0.09,"2025-11":0.18,"2025-12":0.33,"2026-01":0.33,"2026-02":0.7,"2026-03":0.88,"2026-04":0.67,"2026-05":0.58,"2026-06":0.16,"2026-07":0.07,"2026-08":-0.32,"2026-09":0.82,"2026-10":0.14,"2026-11":0.36},"INPC":{"2025-01":0.0,"2025-02":1.48,"2025-03":0.51,"2025-04":0.48,"2025-05":0.35,"2025-06":0.23,"2025-07":0.21,"2025-08":-0.21,"2025-09":0.52,"2025-10":0.03,"2025-11":0.03,"2025-12":0.21,"2026-01":0.39,"2026-02":0.56,"2026-03":0.91,"2026-04":0.81,"2026-05":0.65,"2026-06":0.14,"2026-07":-0.01,"2026-08":-0.32,"2026-09":0.82,"2026-10":0.22,"2026-11":0.41},"IGP-M":{"2025-01":0.27,"2025-02":1.06,"2025-03":-0.34,"2025-04":0.24,"2025-05":-0.49,"2025-06":-1.67,"2025-07":-0.77,"2025-08":0.36,"2025-09":0.42,"2025-10":-0.36,"2025-11":0.27,"2025-12":-0.01,"2026-01":0.41,"2026-02":-0.73,"2026-03":0.52,"2026-04":2.73,"2026-05":0.84,"2026-06":-0.5,"2026-07":-1.16,"2026-08":-0.22,"2026-09":1.57,"2026-10":1.47,"2026-11":1.24}},IDX_ATE='nov/2026';
+const idxVal=(ind,m)=>IDX_OF[ind]?.[m]??null;
+async function carregarIndices(){try{const r=await fetch('indices.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j?.indices){IDX_OF=j.indices;render()}}}catch{}}
+const vencDe=mes=>{const c=CT(),[y,m]=mes.split('-').map(Number);return new Date(y,m-1,Math.min(+c.dia_venc||1,new Date(y,m,0).getDate()))};
+function valorMes(mes){const c=CT(),v=iso(vencDe(mes)),rs=(c.reajustes||[]).filter(r=>r.aniversario>v).sort((a,b)=>a.aniversario.localeCompare(b.aniversario));return rs.length?+rs[0].valor_antes||0:+c.valor||0}
+const inicioAcomp=()=>{const c=CT();return(c.acompanhar_desde||c.data_inicio||iso(hoje())).slice(0,7)};
+function meses(){const c=CT();if(!c.valor||!c.dia_venc)return[];const out=[],fim=mesMais(mesStr(hoje()),1);let m=inicioAcomp();
+  const ct=c.data_inicio&&c.saida?c.saida.slice(0,7):null;while(m<=fim&&(!ct||m<=ct)&&out.length<240){out.push(m);m=mesMais(m,1)}return out.reverse()}
+function situacao(mes){const pg=R.get('pg_'+mes),v=vencDe(mes),dias=Math.round((hoje()-v)/DIA),c=CT();
+  if(pg?.pago_em&&pg.parcial)return{st:'parcial',pg,v,dias,valor:pg.devido??valorMes(mes),saldo:Math.max(0,Math.round(((pg.devido??valorMes(mes))-(pg.valor||0))*100)/100),enc:0};
+  if(pg?.pago_em)return{st:'pago',pg,v,dias,valor:pg.valor??valorMes(mes)};
+  const base=valorMes(mes);let enc=0;if(dias>0){enc=base*((c.multa??10)/100);if(dias>5)enc+=base*((c.honorarios??10)/100);if(dias>30)enc+=base*((c.juros??1)/100)*dias/30}
+  return{st:dias>0?'atrasado':'aberto',pg,v,dias,valor:base,enc:Math.round(enc*100)/100}}
+function reajuste(){const c=CT(),i=pd(c.data_inicio);if(!i)return null;let n=1;while(somaMeses(i,12*n)<=hoje())n++;const A=somaMeses(i,12*n),ind=c.indice||'IPCA';
+  let f=1,falta=0;for(let k=12;k>=1;k--){const v=idxVal(ind,mesStr(new Date(A.getFullYear(),A.getMonth()-k,1)));if(v==null)falta++;else f*=1+v/100}
+  const pct=(f-1)*100;return{A,dias:Math.round((A-hoje())/DIA),ind,falta,pct,novo:Math.round((+c.valor||0)*(1+Math.max(0,pct)/100)*100)/100}}
+const tlv=(i,v)=>i+String(v.length).padStart(2,'0')+v;
+const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .\-@+_\/]/g,'').trim();
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function pixCode(valor){const c=CT();if(!c.pix_chave)return'';const p=tlv('00','01')+tlv('26',tlv('00','br.gov.bcb.pix')+tlv('01',String(c.pix_chave).trim()))+tlv('52','0000')+tlv('53','986')+(valor>0?tlv('54',valor.toFixed(2)):'')+tlv('58','BR')
+  +tlv('59',semAc(c.pix_nome||c.locador_nome).toUpperCase().slice(0,25)||'RECEBEDOR')+tlv('60',semAc(c.pix_cidade||c.imovel_cidade).toUpperCase().slice(0,15)||'BRASIL')+tlv('62',tlv('05','***'))+'6304';return p+crc16(p)}
+const qrImg=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return `<img alt="QR Code Pix" src="${q.createDataURL(6,8)}" style="width:min(100%,240px);image-rendering:pixelated;background:#fff;border-radius:12px">`}catch{return''}};
+
+// ---------- arquivos ----------
+const PASTAS=['Contrato','Recibos','Comprovantes','Vistoria','Seguro','Contas da casa','Pessoais','Outros'];
+async function arqChips(ids,ed){if(!ids?.length)return'';const as=await Promise.all(ids.map(getArq));
+  return `<div class="arqs">${as.map((a,i)=>a?`<span class="arq"><span>${esc(a.nome)}</span><button class="ghost" data-act="ver" data-a="${esc(a.id)}">Ver</button>${ed?`<button class="ghost perigo" data-act="${ed}" data-a="${esc(a.id)}" aria-label="Remover">✕</button>`:''}</span>`:'').join('')}</div>`}
+async function verArquivo(id){const a=await getArq(id);if(!a){toast('Arquivo não encontrado');return}const u=URL.createObjectURL(a.blob);
+  $('#conf').classList.remove('on');const ant=$('#janela').innerHTML,antM=modal;
+  abrirModal(`<header><h2 style="font-size:18px;overflow:hidden;text-overflow:ellipsis">${esc(a.nome)}</h2><button class="ghost" data-act="voltarver" aria-label="Voltar">✕</button></header>
+  ${a.type.startsWith('image/')?`<img src="${u}" alt="${esc(a.nome)}" style="width:100%;border-radius:12px;background:#fff">`:`<p class="dica">Toque em "Abrir" para ver o arquivo.</p>`}
+  <div class="acoes"><a class="btn alt" href="${u}" target="_blank" rel="noopener">Abrir</a><a class="btn alt" href="${u}" download="${esc(a.nome)}">Baixar</a><button class="pri" data-act="compartilhar" data-a="${esc(a.id)}">Compartilhar</button></div>`);
+  verArquivo.volta=()=>{URL.revokeObjectURL(u);if(antM){modal=antM;abrirModal(ant)}else fechar()}}
+async function compartilhar(ids,texto,fone){try{const as=(await Promise.all(ids.map(getArq))).filter(Boolean),files=as.map(a=>new File([a.blob],a.nome,{type:a.type}));
+  if(files.length&&navigator.canShare?.({files})){await navigator.share({files,text:texto||''});return}
+  if(!files.length&&navigator.share&&!fone){await navigator.share({text:texto});return}}catch(e){if(e?.name==='AbortError')return}
+  window.open(zapLink(fone,texto+(ids.length?'\n\n(Anexo: envie o arquivo pelo clipe do WhatsApp)':'')),'_blank','noopener')}
+
+// ---------- telas ----------
+let tab='inicio',pasta='Todas';
+function item({act,data='',titulo,sub,tag,tagc=''}){return `<button class="item" data-act="${act}" ${data}><div class="tx"><strong>${esc(titulo)}</strong>${sub?`<small>${esc(sub)}</small>`:''}</div>${tag?`<span class="tag ${tagc}">${esc(tag)}</span>`:''}</button>`}
+function telaInicio(){const c=CT();
+  if(!c.valor)return `<div class="hero ok"><small>Bem-vindo(a)!</small><b>Vamos começar</b><span>Toque no link que o seu locador mandou pelo WhatsApp: os dados do contrato entram sozinhos.</span></div>
+    <div class="bloco"><h3>1. Recebeu o link do locador?</h3><p class="dica" style="margin-top:0">Toque nele no WhatsApp. Se abriu em outro lugar, copie o link e cole aqui.</p><div class="acoes" style="justify-content:flex-start"><button class="pri" data-act="colar">Colar link do locador</button><label class="btn alt">Tenho um arquivo .json<input type="file" id="pacote" accept=".json,application/json" hidden></label></div></div>
+    <div class="bloco"><h3>2. Ou preencha você mesmo</h3><p class="dica" style="margin-top:0">Endereço, valor, vencimento e dados do locador.</p><button class="pri" data-act="editct">Preencher meu contrato</button></div>
+    <div class="bloco"><h3>Instale na tela inicial</h3><p class="dica" style="margin:0">No Android (Chrome): menu ⋮ › "Instalar app". No iPhone (Safari): Compartilhar › "Adicionar à Tela de Início". Assim o app abre como aplicativo e seus dados ficam guardados com segurança.</p></div>`;
+  const ms=meses(),cur=mesStr(hoje()),abertos=ms.filter(m=>situacao(m).st!=='pago'),prox=[...abertos].sort()[0]||mesMais(cur,1),s=situacao(prox);
+  const r=reajuste(),fim=c.data_inicio&&c.prazo_meses?somaMeses(pd(c.data_inicio),+c.prazo_meses):null,fd=fim?Math.round((fim-hoje())/DIA):null;
+  const lim=iso(new Date(Date.now()+7*DIA)),contas=tipo('conta').filter(k=>!k.pago&&k.venc&&k.venc<=lim).sort((a,b)=>a.venc.localeCompare(b.venc));
+  const docs=tipo('doc').filter(d=>d.validade&&d.validade<=iso(new Date(Date.now()+30*DIA))),ch=tipo('chamado').filter(x=>x.status!=='resolvido');
+  const atr=abertos.filter(m=>['atrasado','parcial'].includes(situacao(m).st)&&situacao(m).dias>0);
+  return `<div class="hero ${s.st==='atrasado'?'w':''}"><small>${s.st==='atrasado'?'Consta em aberto':s.st==='parcial'?'Falta completar':'Próximo aluguel'} • ${esc(mesLongo(prox))}</small><b>${esc(moeda(s.st==='parcial'?s.saldo:s.valor))}</b>
+    <span>${s.st==='atrasado'?`Venceu em ${esc(br(iso(s.v)))}. Se você já pagou, toque em "Já paguei" e registre. Pelo contrato, atrasos podem ter multa e juros.`:s.st==='parcial'?`Você pagou ${esc(moeda(s.pg.valor))}${s.pg.previsao?` • restante combinado para ${esc(br(s.pg.previsao))}`:''}.`:`Vence em ${esc(br(iso(s.v)))}${s.dias<0?` • faltam ${-s.dias} dias`:' • vence hoje'}`}</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="pri" style="background:#fff;color:#0b1433;border:0" data-act="pg" data-m="${prox}">Já paguei / pagar</button></div></div>
+  <div class="stats"><div class="stat"><b>${atr.length}</b><span>Meses em aberto</span></div>
+    <div class="stat"><b>${r?(r.dias<=0?'hoje':r.dias+' d'):'—'}</b><span>Próximo reajuste${r?' • '+br(iso(r.A)):''}</span></div>
+    <div class="stat"><b>${fd==null?'—':fd<0?'vencido':fd>365?Math.round(fd/30)+' m':fd+' d'}</b><span>Fim do contrato${fim?' • '+br(iso(fim)):''}</span></div>
+    <div class="stat"><b>${tipo('doc').length}</b><span>Documentos guardados</span></div></div>
+  ${!tipo('vistoria').some(v=>v.fase==='entrada')?`<div class="bloco" style="border-color:var(--acc);margin:0 0 14px"><h3>Proteja sua caução</h3><p class="dica" style="margin-top:0">Fotografe cada cômodo agora. Na saída, essas fotos com data mostram como o imóvel estava quando você entrou.</p><button class="pri" data-act="vnova" data-f="entrada">Fazer minha vistoria de entrada</button></div>`:''}
+  ${atr.length>1?`<h3 class="sec">Meses em aberto</h3><div class="lista">${atr.map(m=>{const x=situacao(m);return item({act:'pg',data:`data-m="${m}"`,titulo:'Aluguel '+mesLongo(m),sub:`Venceu ${br(iso(x.v))} • ${moeda(x.valor)}`,tag:'Em aberto',tagc:'w'})}).join('')}</div>`:''}
+  ${contas.length?`<h3 class="sec">Contas da casa vencendo</h3><div class="lista">${contas.map(k=>item({act:'conta',data:`data-id="${esc(k.id)}"`,titulo:`${k.nome}${k.ref?' • '+mesBr(k.ref):''}`,sub:`Vence ${br(k.venc)} • ${moeda(k.valor)}`,tag:k.venc<iso(hoje())?'Atrasada':'Vence logo',tagc:'w'})).join('')}</div>`:''}
+  ${r&&r.dias<=45?`<h3 class="sec">Reajuste</h3><div class="bloco" style="margin-top:0"><p style="margin:0">Em ${esc(br(iso(r.A)))} o aluguel é reajustado pelo ${esc(r.ind)}. ${r.falta?'Ainda faltam índices oficiais para calcular.':`Estimativa: ${esc(pctBr(r.pct))} → ${esc(moeda(r.novo))}. O valor oficial vem do seu locador.`}</p></div>`:''}
+  ${R.get('cfg')?.lembrete_ok?'':blocoLembretes()}
+  ${docs.length?`<h3 class="sec">Documentos vencendo</h3><div class="lista">${docs.map(d=>item({act:'doc',data:`data-id="${esc(d.id)}"`,titulo:d.nome,sub:`${d.pasta} • validade ${br(d.validade)}`,tag:d.validade<iso(hoje())?'Vencido':'Vence logo',tagc:'w'})).join('')}</div>`:''}
+  ${ch.length?`<h3 class="sec">Manutenção em aberto</h3><div class="lista">${ch.map(x=>item({act:'chamado',data:`data-id="${esc(x.id)}"`,titulo:x.titulo,sub:'Aberto em '+br(x.data),tag:'Em aberto',tagc:'n'})).join('')}</div>`:''}
+  ${fd!=null&&fd<=90?`<div class="bloco"><h3>Fim do contrato</h3><p class="dica" style="margin:0">${fd<0?'O prazo do contrato já venceu.':`Faltam ${fd} dias.`} Vai sair? Veja o checklist de saída na aba Contrato. Vai ficar? Converse com o locador sobre a renovação.</p></div>`:''}`}
+function telaPagamentos(){const c=CT();if(!c.valor)return `<p class="vazio">Preencha ou importe o contrato primeiro (aba Contrato).</p>`;
+  const ms=meses(),ano=new Date().getFullYear(),pagosAno=tipo('pg').filter(p=>(p.pago_em||'').startsWith(String(ano))).reduce((s,p)=>s+(+p.valor||0),0);
+  return `<div class="cab"><h2>Pagamentos</h2><button data-act="ir">Relatório para o IR</button></div>
+  <div class="stats"><div class="stat"><b>${esc(moeda(pagosAno))}</b><span>Pago em ${ano}</span></div><div class="stat"><b>${esc(moeda(c.valor))}</b><span>Aluguel atual • dia ${esc(c.dia_venc)}</span></div></div>
+  <div class="lista">${ms.map(m=>{const s=situacao(m);return item({act:'pg',data:`data-m="${m}"`,titulo:'Aluguel '+mesLongo(m),sub:s.st==='parcial'?`Pago ${moeda(s.pg.valor)} • falta ${moeda(s.saldo)}`:s.st==='pago'?`Pago em ${br(s.pg.pago_em)} • ${moeda(s.valor)}${s.pg.recibos?.length?' • recibo ✓':''}${s.pg.comprovantes?.length?' • comprovante ✓':''}`:`Vence ${br(iso(s.v))} • ${moeda(s.valor)}`,tag:s.st==='pago'?'Pago':s.st==='parcial'?'Parcial':s.st==='atrasado'?'Em aberto':'A vencer',tagc:s.st==='pago'?'':s.st==='atrasado'||s.st==='parcial'?'w':'n'})}).join('')||'<p class="vazio">Nenhum mês para mostrar.</p>'}</div>`}
+function telaDocumentos(){const ds=tipo('doc'),cont=p=>ds.filter(d=>d.pasta===p).length,lista=ds.filter(d=>pasta==='Todas'||d.pasta===pasta).sort((a,b)=>(b.criado||'').localeCompare(a.criado||''));
+  return `<div class="cab"><h2>Documentos</h2><label class="btn">+ Adicionar<input type="file" id="novoDoc" accept="image/*,application/pdf" multiple hidden></label></div>
+  <div class="pastas"><button class="pasta" data-act="pasta" data-p="Todas" aria-pressed="${pasta==='Todas'}"><b>Todas</b><span>${ds.length} arquivo(s)</span></button>${PASTAS.map(p=>`<button class="pasta" data-act="pasta" data-p="${p}" aria-pressed="${pasta===p}"><b>${p}</b><span>${cont(p)} arquivo(s)</span></button>`).join('')}</div>
+  <div class="lista">${lista.map(d=>item({act:'doc',data:`data-id="${esc(d.id)}"`,titulo:d.nome,sub:`${d.pasta}${d.validade?' • validade '+br(d.validade):''} • ${br((d.criado||'').slice(0,10))}`,tag:d.validade&&d.validade<iso(hoje())?'Vencido':'',tagc:'w'})).join('')||'<p class="vazio">Nenhum documento nesta pasta. Toque em "+ Adicionar" para tirar foto ou escolher um PDF.</p>'}</div>
+  <p class="dica">Comprovantes e recibos dos aluguéis ficam guardados em cada mês da aba Pagamentos.</p>`}
+function telaCasa(){const ks=tipo('conta').sort((a,b)=>(a.pago-b.pago)||(b.venc||'').localeCompare(a.venc||''));
+  return `<div class="cab"><h2>Contas da casa</h2><button class="pri" data-act="conta">+ Nova conta</button></div>
+  <p class="dica" style="margin-top:0">Luz, água, gás, internet… O contrato costuma pedir que você guarde os comprovantes para entregar na saída do imóvel.</p>
+  <div class="lista">${ks.map(k=>item({act:'conta',data:`data-id="${esc(k.id)}"`,titulo:`${k.nome}${k.ref?' • '+mesBr(k.ref):''}`,sub:`Vence ${br(k.venc)} • ${moeda(k.valor)}${k.arqs?.length?' • comprovante ✓':''}`,tag:k.pago?'Paga':k.venc<iso(hoje())?'Atrasada':'Em aberto',tagc:k.pago?'':k.venc<iso(hoje())?'w':'n'})).join('')||'<p class="vazio">Nenhuma conta lançada.</p>'}</div>`}
+function telaManutencao(){const xs=tipo('chamado').sort((a,b)=>(a.status==='resolvido')-(b.status==='resolvido')||(b.data||'').localeCompare(a.data||''));
+  return `<div class="cab"><h2>Manutenção</h2><button class="pri" data-act="chamado">+ Novo pedido</button></div>
+  <p class="dica" style="margin-top:0">Registre o problema com fotos e envie ao locador pelo WhatsApp. Fica tudo registrado com data.</p>
+  <div class="lista">${xs.map(x=>item({act:'chamado',data:`data-id="${esc(x.id)}"`,titulo:x.titulo,sub:`${br(x.data)}${x.enviado?' • enviado ao locador':''}${x.fotos?.length?' • '+x.fotos.length+' foto(s)':''}`,tag:x.status==='resolvido'?'Resolvido':'Em aberto',tagc:x.status==='resolvido'?'':'n'})).join('')||'<p class="vazio">Nenhum pedido registrado.</p>'}</div>`}
+const SAIDA=['Avisar o locador por escrito com 30 dias de antecedência','Combinar a data da vistoria de saída','Fazer os reparos e a pintura conforme a vistoria de entrada','Limpar todo o imóvel e retirar todos os pertences','Pagar as últimas contas de luz, água e gás','Pedir o desligamento ou a transferência das contas','Pagar o aluguel proporcional e eventuais débitos','Devolver todas as chaves e controles','Pegar o termo de entrega das chaves assinado','Combinar a devolução da caução, se houver'];
+function telaContrato(){const c=CT(),fim=c.data_inicio&&c.prazo_meses?somaMeses(pd(c.data_inicio),+c.prazo_meses):null,r=reajuste(),sd=R.get('saida')||{itens:{}};
+  const kv=(l,v)=>v?`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="dica" style="font-size:15px">${l}</span><strong style="text-align:end">${esc(v)}</strong></div>`:'';
+  return `<div class="cab"><h2>Meu contrato</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-act="colar">Atualizar pelo link</button><button class="pri" data-act="editct">${c.valor?'Editar':'Preencher'}</button></div></div>
+  ${c.valor?`<div class="bloco" style="margin-top:0">${kv('Imóvel',[c.imovel_end,c.imovel_cidade].filter(Boolean).join(' – '))}${kv('Locador',c.locador_nome)}${kv('CPF do locador',c.locador_cpf)}${kv('Telefone do locador',c.locador_tel)}
+    ${kv('Aluguel',moeda(c.valor))}${kv('Vencimento','todo dia '+c.dia_venc)}${kv('Início',br(c.data_inicio))}${kv('Fim do prazo',fim?br(iso(fim)):'')}${kv('Tempo no imóvel',c.data_inicio?dif(pd(c.data_inicio),hoje()):'')}
+    ${kv('Reajuste',`${c.indice||'IPCA'} • próximo em ${r?br(iso(r.A)):'-'}${r&&!r.falta?' • estimativa '+pctBr(r.pct):''}`)}${kv('Atraso',`multa ${decBr(c.multa??10)}% • +${decBr(c.honorarios??10)}% após 5 dias • juros ${decBr(c.juros??1)}% a.m. após 30 dias`)}
+    ${kv('Caução',c.caucao?moeda(c.caucao):'')}${kv('Seguro incêndio',[c.seguro_seguradora,c.seguro_venc&&'vence '+br(c.seguro_venc)].filter(Boolean).join(' • '))}${kv('Chave Pix',c.pix_chave)}
+    ${c.importado_em?`<p class="dica" style="margin:8px 0 0">Dados enviados pelo locador em ${esc(br(c.importado_em.slice(0,10)))}.</p>`:''}</div>
+    ${(c.reajustes||[]).length?`<h3 class="sec">Histórico de reajustes</h3><div class="lista">${c.reajustes.map(x=>item({act:'nada',titulo:`${br(x.aniversario)} • ${x.indice} ${pctBr(+x.percentual||0)}`,sub:`${moeda(x.valor_antes)} → ${moeda(x.valor_depois)}`})).join('')}</div>`:''}
+    <div class="bloco"><div class="cab" style="margin:0"><h3>Falar com o locador</h3></div><div class="acoes" style="justify-content:flex-start;margin-top:4px">
+      <button data-act="msg" data-tipo="duvida">Mensagem livre</button><button data-act="msg" data-tipo="aviso">Aviso de saída (30 dias)</button><button data-act="msg" data-tipo="renovar">Quero renovar</button></div></div>`
+  :'<p class="vazio">Contrato ainda não preenchido.</p>'}
+  ${c.valor?blocoLembretes():''}
+  <h3 class="sec">Minha vistoria (fotos do imóvel)</h3>${blocoVistorias()}
+  <h3 class="sec">Checklist de saída do imóvel</h3><div class="lista">${SAIDA.map((t,i)=>`<label class="ck${sd.itens[i]?' feito':''}"><input type="checkbox" data-ck="${i}"${sd.itens[i]?' checked':''}><span>${t}</span></label>`).join('')}</div>
+  <h3 class="sec">Segurança dos seus dados</h3><div class="bloco" style="margin-top:0"><p class="dica" style="margin-top:0">Tudo fica guardado <strong>só neste aparelho</strong>. Se trocar de celular ou apagar os dados do navegador, você perde o que não tiver no backup. Faça um backup por mês.</p>
+    <div class="acoes" style="justify-content:flex-start"><button class="pri" data-act="backup">Backup completo (com fotos)</button><button data-act="backupl">Só os dados (leve)</button><label class="btn alt">Restaurar backup<input type="file" id="bkArq" accept=".json,application/json" hidden></label></div></div>`}
+// ---------- link do locador ----------
+async function lerCodigo(txt){const m=String(txt||'').match(/p=([jz])([A-Za-z0-9_-]+)/);if(!m)return null;let b=m[2].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+  let u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));if(m[1]==='z'){const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));u=new Uint8Array(await new Response(ds).arrayBuffer())}
+  return JSON.parse(new TextDecoder().decode(u))}
+function abrirColar(){modal={t:'colar'};abrirModal(`<header><h2>Colar link do locador</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p class="dica" style="margin-top:0">No WhatsApp, toque e segure o link do locador › Copiar. Depois cole aqui.</p><div class="campo"><label for="colaTxt">Link</label><textarea id="colaTxt" rows="4" placeholder="https://…#p=…"></textarea></div>
+  <div class="acoes"><button class="pri" data-act="importacola">Importar</button></div>`)}
+const ehIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const instalado=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function abrirIOSImport(link){modal={t:'ios',link};abrirModal(`<header><h2>Quase lá!</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin-top:0">No iPhone, o app instalado na tela inicial guarda os dados separado do Safari. Para não perder nada:</p>
+  <ol><li>Toque em <strong>Copiar link</strong> abaixo.</li><li>Toque em <strong>Compartilhar</strong> (quadrado com seta) › <strong>Adicionar à Tela de Início</strong>.</li><li>Abra o app pela tela inicial e toque em <strong>Colar link do locador</strong>.</li></ol>
+  <div class="acoes"><button class="ghost" data-act="iosaqui">Usar aqui no Safari mesmo</button><button class="pri" data-act="ioscopia">Copiar link</button></div>`)}
+// ---------- minha vistoria ----------
+const COMODOS=['Sala','Cozinha','Quarto 1','Quarto 2','Banheiro','Área de serviço','Área externa / garagem'];
+function blocoVistorias(){const vs=tipo('vistoria').sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  return `<div class="bloco" style="margin-top:0"><p class="dica" style="margin-top:0">Fotografe cada cômodo na entrada e na saída. As fotos ficam com data e você pode gerar um PDF para enviar ao locador.</p>
+  ${vs.length?`<div class="lista" style="margin-bottom:10px">${vs.map(v=>item({act:'vabrir',data:`data-id="${esc(v.id)}"`,titulo:`Vistoria de ${v.fase==='saida'?'saída':'entrada'} — ${br(v.data)}`,sub:`${v.comodos.length} cômodos • ${v.comodos.reduce((n,c)=>n+c.fotos.length,0)} fotos${v.enviada?' • enviada ao locador':''}`})).join('')}</div>`:''}
+  <div class="acoes" style="justify-content:flex-start;margin-top:0"><button class="pri" data-act="vnova" data-f="entrada">Vistoria de entrada</button><button data-act="vnova" data-f="saida">Vistoria de saída</button></div></div>`}
+function novaVist(f){const ent=tipo('vistoria').find(v=>v.fase==='entrada');
+  modal={t:'vist',v:{id:uid('vis'),tipo:'vistoria',fase:f,data:iso(hoje()),comodos:(f==='saida'&&ent?ent.comodos.map(c=>c.nome):COMODOS).map(n=>({nome:n,obs:'',fotos:[]}))}};renderVist(true)}
+function abrirVist(id){const v=R.get(id);if(!v)return;modal={t:'vist',v:JSON.parse(JSON.stringify(v))};renderVist(true)}
+async function renderVist(topo){const v=modal.v,sc=$('#modal').scrollTop;const urls=[];
+  const th=async ids=>{const as=await Promise.all(ids.map(getArq));return as.map((a,i)=>{if(!a)return'';const u=URL.createObjectURL(a.blob);urls.push(u);return `<span style="position:relative"><img src="${u}" alt="Foto ${i+1}"><button class="ghost" data-act="vrmf" data-a="${esc(a.id)}" aria-label="Remover foto" style="position:absolute;top:-6px;right:-6px;min-height:28px;padding:0 8px;background:var(--card);border-radius:99px">✕</button></span>`}).join('')};
+  const blocos=[];for(let i=0;i<v.comodos.length;i++){const c=v.comodos[i];blocos.push(`<div class="bloco vc"><div style="display:flex;gap:8px;align-items:center"><input data-vc="${i}" value="${esc(c.nome)}" aria-label="Nome do cômodo" style="flex:1;font:700 17px 'Red Hat Display';border:0;border-bottom:1px solid var(--line);background:transparent;min-height:40px"><button class="ghost perigo" data-act="vrmc" data-i="${i}">Remover</button></div>
+    <input data-vo="${i}" value="${esc(c.obs)}" placeholder="Observação (ex.: mancha no teto, piso riscado)" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px">
+    <div class="fotos">${await th(c.fotos)}<label class="btn alt" style="width:80px;height:80px;flex-direction:column;font-size:13px">+ Fotos<input type="file" data-vf="${i}" accept="image/*" multiple hidden></label></div></div>`)}
+  (renderVist.u||[]).forEach(u=>URL.revokeObjectURL(u));renderVist.u=urls;
+  abrirModal(`<header><h2>Vistoria de ${v.fase==='saida'?'saída':'entrada'}</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="grade">${F('vData','Data',v.data,'date')}</div>${blocos.join('')}
+  <div class="bloco" style="display:flex;gap:8px;flex-wrap:wrap"><input id="vNovo" placeholder="Outro cômodo (ex.: Varanda)" style="flex:1;min-width:180px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px"><button data-act="vaddc">Adicionar</button></div>
+  <div class="acoes">${R.get(v.id)?'<button class="ghost perigo" data-act="vdel">Excluir</button>':''}<button data-act="vsalva">Salvar</button><button class="btn zap" data-act="venvia">Salvar e enviar PDF ao locador</button></div>`);
+  if(!topo)$('#modal').scrollTop=sc}
+async function fotoURL(id){const a=await getArq(id);if(!a)return null;const u=URL.createObjectURL(a.blob);try{const img=await new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=u});
+  const k=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return{d:c.toDataURL('image/jpeg',.8),w:c.width,h:c.height}}catch{return null}finally{URL.revokeObjectURL(u)}}
+async function vistPdf(v){const c=CT(),d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),cab=()=>{d.setFillColor(15,143,148);d.rect(0,0,210,20,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(13);d.text('LHDF Aluguéis — Inquilino',15,13);d.setTextColor(0,0,0)};
+  cab();let y=32;const nb=h=>{if(y+h>280){d.addPage();cab();y=30}};
+  d.setFont('helvetica','bold');d.setFontSize(15);d.text(`Vistoria de ${v.fase==='saida'?'saída':'entrada'} — registrada pelo inquilino`,15,y);y+=8;d.setFont('helvetica','normal');d.setFontSize(10);
+  [`Imóvel: ${c.imovel_end||''}${c.imovel_cidade?' – '+c.imovel_cidade:''}`,`Locatário: ${c.meu_nome||''}   •   Locador: ${c.locador_nome||''}`,`Data da vistoria: ${br(v.data)}`].forEach(t=>{d.text(t,15,y);y+=5.5});y+=3;
+  for(const cm of v.comodos){nb(16);d.setFillColor(230,244,244);d.rect(13,y-5,184,8,'F');d.setFont('helvetica','bold');d.setFontSize(11.5);d.text(`${cm.nome} (${cm.fotos.length} foto${cm.fotos.length===1?'':'s'})`,15,y);y+=7;
+    d.setFont('helvetica','normal');d.setFontSize(9.5);if(cm.obs){const t=d.splitTextToSize('Observação: '+cm.obs,180);nb(t.length*5);d.text(t,15,y);y+=t.length*5}
+    let x=15,rh=0;for(const f of cm.fotos){const p=await fotoURL(f);if(!p)continue;const h=Math.min(62,85*p.h/p.w),w=h*p.w/p.h;if(x+w>195){x=15;y+=rh+4;rh=0}nb(h+2);d.addImage(p.d,'JPEG',x,y,w,h);x+=w+5;rh=Math.max(rh,h)}if(rh)y+=rh+4;y+=3}
+  nb(12);d.setFontSize(8.5);d.setTextColor(110);d.text(d.splitTextToSize(`Fotos registradas pelo locatário no app LHDF Aluguéis — Inquilino. Documento gerado em ${br(iso(hoje()))}.`,180),15,y);
+  return d.output('blob')}
+async function salvarVist(){const v=modal.v;v.data=val('vData')||v.data;await salvar({...v});toast('Vistoria salva')}
+const TELAS={inicio:telaInicio,pagamentos:telaPagamentos,documentos:telaDocumentos,casa:telaCasa,manutencao:telaManutencao,contrato:telaContrato};
+function render(){const fz=$('#fabZap'),c=CT();if(fz){fz.hidden=!c.locador_tel||!!modal;if(c.locador_tel)fz.href=zapLink(c.locador_tel,`Olá, ${(c.locador_nome||'').split(' ')[0]}! `)}
+  document.querySelectorAll('#abas button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));if(!DB)return;$('#app').innerHTML=TELAS[tab]()}
+
+// ---------- modais ----------
+const F=(id,l,v,t='text',extra='')=>`<div class="campo${t==='area'?' largo':''}"><label for="${id}">${l}</label>${t==='area'?`<textarea id="${id}" rows="3">${esc(v)}</textarea>`:`<input id="${id}" type="${t}" value="${esc(v)}" ${extra}>`}</div>`;
+const val=id=>$('#'+id)?.value.trim()??'';
+function editarContrato(){const c=CT();modal={t:'ct'};
+  abrirModal(`<header><h2>Meu contrato</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div class="grade">
+  ${F('cEnd','Endereço do imóvel',c.imovel_end)}${F('cCid','Cidade',c.imovel_cidade)}${F('cVal','Valor do aluguel (R$)',decBr(c.valor),'text','inputmode="decimal"')}${F('cDia','Dia do vencimento',c.dia_venc,'text','inputmode="numeric"')}
+  ${F('cIni','Início do contrato',c.data_inicio,'date')}${F('cPz','Prazo (meses)',c.prazo_meses,'text','inputmode="numeric"')}
+  <div class="campo"><label for="cInd">Índice de reajuste</label><select id="cInd">${['IPCA','IGP-M','INPC'].map(i=>`<option${(c.indice||'IPCA')===i?' selected':''}>${i}</option>`).join('')}</select></div>
+  ${F('cDesde','Acompanhar pagamentos a partir de',c.acompanhar_desde||iso(new Date(hoje().getFullYear(),hoje().getMonth(),1)),'date')}
+  ${F('cLoc','Nome do locador',c.locador_nome)}${F('cLcpf','CPF do locador (para o IR)',c.locador_cpf)}${F('cLtel','WhatsApp do locador',c.locador_tel,'tel')}${F('cPix','Chave Pix do locador',c.pix_chave)}
+  ${F('cMul','Multa por atraso (%)',decBr(c.multa??10),'text','inputmode="decimal"')}${F('cHon','Honorários após 5 dias (%)',decBr(c.honorarios??10),'text','inputmode="decimal"')}${F('cJur','Juros ao mês após 30 dias (%)',decBr(c.juros??1),'text','inputmode="decimal"')}
+  ${F('cCau','Caução (R$)',decBr(c.caucao),'text','inputmode="decimal"')}${F('cSeg','Seguro incêndio — seguradora',c.seguro_seguradora)}${F('cSegV','Seguro incêndio — vencimento',c.seguro_venc,'date')}
+  ${F('cNome','Seu nome (aparece no relatório de IR)',c.meu_nome)}${F('cCpf','Seu CPF',c.meu_cpf)}</div>
+  <div class="acoes"><button data-act="fechar">Cancelar</button><button class="pri" data-act="salvact">Salvar</button></div>`)}
+async function salvarContrato(){const c={...CT(),id:'contrato'},n=k=>{const v=num(val(k));return isNaN(v)?null:v};
+  Object.assign(c,{imovel_end:val('cEnd'),imovel_cidade:val('cCid'),valor:n('cVal'),dia_venc:n('cDia'),data_inicio:val('cIni'),prazo_meses:n('cPz'),indice:val('cInd'),acompanhar_desde:val('cDesde'),
+    locador_nome:val('cLoc'),locador_cpf:val('cLcpf'),locador_tel:val('cLtel'),pix_chave:val('cPix'),multa:n('cMul'),honorarios:n('cHon'),juros:n('cJur'),caucao:n('cCau'),seguro_seguradora:val('cSeg'),seguro_venc:val('cSegV'),meu_nome:val('cNome'),meu_cpf:val('cCpf')});
+  if(!c.valor||!c.dia_venc||c.dia_venc<1||c.dia_venc>31){toast('Informe o valor e o dia do vencimento (1 a 31)');return}
+  await salvar(c);fechar();toast('Contrato salvo')}
+async function abrirPagamento(mes){const c=CT(),s=situacao(mes),pg=s.pg||{};modal={t:'pg',mes};
+  const total=s.st==='parcial'?s.valor:s.valor+(s.enc||0),code=s.st!=='pago'?pixCode(s.st==='parcial'?s.saldo:total):'';
+  abrirModal(`<header><h2>Aluguel de ${esc(mesBr(mes))}</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0">Vencimento: <strong>${esc(br(iso(s.v)))}</strong> • Valor: <strong>${esc(moeda(s.valor))}</strong>${s.enc?`<br><span style="color:var(--warn)">Pelo contrato, ${s.dias} dias de atraso podem somar cerca de ${esc(moeda(s.enc))} de multa/juros (total ${esc(moeda(total))}). Confirme o valor com o locador.</span>`:''}${s.st==='parcial'?`<br><strong style="color:var(--warn)">Pago até agora: ${esc(moeda(s.pg.valor))} • falta ${esc(moeda(s.saldo))}</strong>`:''}</p>
+  ${code?`<div class="bloco" style="text-align:center"><h3>Pagar com Pix</h3>${qrImg(code)}<div class="campo" style="text-align:start;margin-top:8px"><label for="pxC">Pix copia e cola</label><textarea id="pxC" rows="3" readonly style="font-size:13px">${esc(code)}</textarea></div><div class="acoes"><button data-act="copiar" data-s="#pxC">Copiar código Pix</button></div><p class="dica" style="margin:0">Confira nome e valor no app do banco antes de confirmar.</p></div>`:''}
+  <div class="bloco"><h3>${s.st==='pago'?'Pagamento registrado':s.st==='parcial'?'Pagamento parcial':'Registrar pagamento'}</h3><div class="grade">${F('pData','Data do pagamento',pg.pago_em||iso(hoje()),'date')}${F('pVal',s.st==='parcial'?'Total pago até agora (R$)':'Valor pago (R$)',decBr(s.st==='parcial'?s.valor:pg.valor??total),'text','inputmode="decimal"')}
+    ${F('pPrev','Se pagou só uma parte: quando paga o resto?',pg.previsao||'','date')}</div>
+    <p class="dica">Pagou menos que o total? Informe o valor pago: o app guarda como parcial e mostra quanto falta.</p>
+    <div class="acoes">${s.pg?.pago_em?'<button class="ghost perigo" data-act="despagar">Desmarcar</button>':''}<button class="pri" data-act="pagar">${s.pg?.pago_em?'Atualizar':'Marcar como pago'}</button></div>
+    ${s.pg?.pago_em&&s.pg.origem!=='locador'?`<div class="acoes" style="justify-content:flex-start"><button class="btn zap" data-act="avisarpg">Avisar o locador (WhatsApp)</button></div>`:''}
+    ${s.st==='pago'&&s.pg.origem==='locador'?`<div class="acoes" style="justify-content:flex-start"><button data-act="quitacao">Baixar comprovante de quitação (PDF)</button></div><p class="dica" style="margin:0">Pagamento confirmado pelo locador${pg.numero?` (recibo nº ${esc(pg.numero)})`:''}.</p>`:''}</div>
+  <div class="bloco"><h3>Comprovante do pagamento</h3><label class="btn alt">+ Anexar comprovante<input type="file" id="pgComp" accept="image/*,application/pdf" hidden></label>${await arqChips(pg.comprovantes,'rmcomp')}
+    ${pg.comprovantes?.length?`<div class="acoes" style="justify-content:flex-start"><button class="btn zap" data-act="enviarcomp">Enviar comprovante ao locador</button></div>`:''}</div>
+  <div class="bloco"><h3>Recibo do locador</h3><p class="dica" style="margin-top:0">${pg.numero?`Recibo nº ${esc(pg.numero)} registrado pelo locador. `:''}Recebeu o recibo em PDF pelo WhatsApp? Salve e anexe aqui.</p><label class="btn alt">+ Anexar recibo<input type="file" id="pgRec" accept="image/*,application/pdf" hidden></label>${await arqChips(pg.recibos,'rmrec')}
+    ${s.st==='pago'&&!pg.recibos?.length?`<div class="acoes" style="justify-content:flex-start"><a class="btn zap" href="${esc(zapLink(c.locador_tel,`Olá! Paguei o aluguel de ${mesLongo(mes)} (${moeda(pg.valor)}) em ${br(pg.pago_em)}. Pode me enviar o recibo, por favor? Obrigado!`))}" target="_blank" rel="noopener">Pedir recibo no WhatsApp</a></div>`:''}</div>`)}
+const pgRec=mes=>({id:'pg_'+mes,tipo:'pg',mes,...(R.get('pg_'+mes)||{})});
+async function abrirDoc(id){const d=id?R.get(id):null;modal={t:'doc',id};
+  abrirModal(`<header><h2>${d?'Documento':'Novo documento'}</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div class="grade">
+  ${F('dNome','Nome',d?.nome||'')}<div class="campo"><label for="dPasta">Pasta</label><select id="dPasta">${PASTAS.map(p=>`<option${(d?.pasta||(pasta!=='Todas'?pasta:'Outros'))===p?' selected':''}>${p}</option>`).join('')}</select></div>
+  ${F('dVal','Validade (opcional)',d?.validade||'','date')}</div>${d?await arqChips([d.arq]):''}
+  <div class="acoes">${d?'<button class="ghost perigo" data-act="rmdoc">Excluir</button><button data-act="sharedoc">Compartilhar</button>':''}<button class="pri" data-act="salvadoc">Salvar</button></div>`)}
+async function abrirConta(id){const k=id?R.get(id):null;modal={t:'conta',id:id||uid('ct')};const ant=tipo('conta').sort((a,b)=>(b.venc||'').localeCompare(a.venc||''))[0];
+  abrirModal(`<header><h2>${k?'Conta da casa':'Nova conta'}</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div class="grade">
+  <div class="campo"><label for="kNome">Conta</label><input id="kNome" list="kLista" value="${esc(k?.nome||'')}" placeholder="Luz, Água, Gás, Internet…"><datalist id="kLista">${['Luz','Água','Gás','Internet','Condomínio','IPTU','Outros'].map(x=>`<option value="${x}">`).join('')}</datalist></div>
+  ${F('kRef','Mês de referência',k?.ref||mesStr(hoje()),'month')}${F('kVenc','Vencimento',k?.venc||'','date')}${F('kVal','Valor (R$)',decBr(k?.valor),'text','inputmode="decimal"')}
+  <div class="campo"><label for="kPago">Situação</label><select id="kPago"><option value="">Em aberto</option><option value="1"${k?.pago?' selected':''}>Paga</option></select></div>${F('kData','Pago em',k?.pago_em||'','date')}</div>
+  <div class="bloco"><h3>Comprovante / conta</h3><label class="btn alt">+ Anexar<input type="file" id="kArq" accept="image/*,application/pdf" hidden></label><div id="kArqs">${await arqChips(k?.arqs,'rmkarq')}</div></div>
+  <div class="acoes">${k?'<button class="ghost perigo" data-act="rmconta">Excluir</button>':''}<button class="pri" data-act="salvaconta">Salvar</button></div>`);
+  modal.arqs=[...(k?.arqs||[])];if(!k&&ant)$('#kNome').placeholder='ex.: '+ant.nome}
+async function abrirChamado(id){const x=id?R.get(id):null;modal={t:'chamado',id:id||uid('ch'),fotos:[...(x?.fotos||[])]};
+  abrirModal(`<header><h2>${x?'Pedido de manutenção':'Novo pedido de manutenção'}</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div class="grade">
+  ${F('hTit','O que aconteceu?',x?.titulo||'','text','placeholder="ex.: Vazamento na pia da cozinha"')}${F('hData','Desde quando',x?.data||iso(hoje()),'date')}
+  ${F('hDesc','Detalhes',x?.desc||'','area')}<div class="campo"><label for="hSt">Situação</label><select id="hSt"><option value="aberto">Em aberto</option><option value="resolvido"${x?.status==='resolvido'?' selected':''}>Resolvido</option></select></div>${F('hNota','Anotação (resposta do locador, visita marcada…)',x?.nota||'')}</div>
+  <div class="bloco"><h3>Fotos ou vídeo curto</h3><label class="btn alt">+ Fotos<input type="file" id="hFotos" accept="image/*,video/*" multiple hidden></label><div id="hArqs">${await arqChips(modal.fotos,'rmfoto')}</div></div>
+  <div class="acoes">${x?'<button class="ghost perigo" data-act="rmchamado">Excluir</button>':''}<button data-act="salvachamado">Salvar</button><button class="btn zap" data-act="enviarchamado">Salvar e enviar ao locador</button></div>`)}
+function abrirMsg(t){const c=CT(),nome=(c.locador_nome||'').split(' ')[0],fim=c.data_inicio&&c.prazo_meses?br(iso(somaMeses(pd(c.data_inicio),+c.prazo_meses))):'[data]';
+  const tx={duvida:`Olá, ${nome}! `,
+    aviso:`Olá, ${nome}. Conforme o contrato de locação do imóvel ${c.imovel_end||''}, comunico que vou desocupar o imóvel. Este é o aviso prévio de 30 dias: a entrega das chaves será até ${br(iso(new Date(Date.now()+30*DIA)))}. Podemos combinar a data da vistoria de saída?\n\n${c.meu_nome||''}`,
+    renovar:`Olá, ${nome}! O nosso contrato termina em ${fim} e tenho interesse em continuar no imóvel. Podemos conversar sobre a renovação?\n\n${c.meu_nome||''}`}[t];
+  modal={t:'msg'};abrirModal(`<header><h2>Mensagem ao locador</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="campo"><label for="mTxt">Texto (pode editar)</label><textarea id="mTxt" rows="8">${esc(tx)}</textarea></div>
+  ${t==='aviso'?'<p class="dica">Para valer como prova, mande também por e-mail ou carta com aviso de recebimento.</p>':''}
+  <div class="acoes"><button data-act="copiar" data-s="#mTxt">Copiar</button><button class="btn zap" data-act="enviarmsg">Enviar no WhatsApp</button></div>`)}
+function abrirIR(){const c=CT(),ano=new Date().getFullYear(),anos=[ano-1,ano];modal={t:'ir',ano:new Date().getMonth()<6?ano-1:ano};
+  const html=a=>{const ps=tipo('pg').filter(p=>(p.pago_em||'').startsWith(String(a))).sort((x,y)=>x.pago_em.localeCompare(y.pago_em)),t=ps.reduce((s,p)=>s+(+p.valor||0),0);
+    return `<div class="acoes" style="justify-content:flex-start">${anos.map(x=>`<button data-act="iano" data-v="${x}" aria-pressed="${x===a}" style="${x===a?'background:var(--navy);color:#fff':''}">${x}</button>`).join('')}</div>
+    <div class="bloco"><p style="margin:0">Total pago de aluguel em ${a}: <strong>${esc(moeda(t))}</strong> (${ps.length} pagamento(s))</p><p class="dica">Locador: ${esc(c.locador_nome||'-')} • CPF ${esc(c.locador_cpf||'não informado')}</p>
+    <p class="dica" style="margin:0">Na declaração, informe em "Pagamentos efetuados" como aluguel de imóvel, com o CPF do locador. Confira com um contador.</p></div>
+    <div class="lista" style="margin-top:12px">${ps.map(p=>item({act:'nada',titulo:mesBr(p.mes),sub:'Pago em '+br(p.pago_em),tag:moeda(p.valor)})).join('')||'<p class="vazio">Nenhum pagamento registrado neste ano.</p>'}</div>`};
+  modal.html=html;abrirModal(`<header><h2>Relatório para o IR</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div id="irC">${html(modal.ano)}</div><div class="acoes"><button class="pri" data-act="irpdf">Baixar PDF</button></div>`)}
+function irPdf(){if(!window.jspdf){toast('Gerador de PDF ainda carregando, tente de novo.');return}const c=CT(),a=modal.ano,ps=tipo('pg').filter(p=>(p.pago_em||'').startsWith(String(a))).sort((x,y)=>x.pago_em.localeCompare(y.pago_em));
+  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'});d.setFillColor(15,143,148);d.rect(0,0,210,22,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(15);d.text('LHDF Aluguéis — Inquilino',15,14);d.setTextColor(0,0,0);
+  let y=36;d.setFontSize(14);d.text(`Aluguéis pagos em ${a}`,15,y);y+=9;d.setFontSize(10);d.setFont('helvetica','normal');
+  [`Locatário: ${c.meu_nome||''}${c.meu_cpf?' – CPF '+c.meu_cpf:''}`,`Locador: ${c.locador_nome||''}${c.locador_cpf?' – CPF '+c.locador_cpf:''}`,`Imóvel: ${c.imovel_end||''}${c.imovel_cidade?' – '+c.imovel_cidade:''}`].forEach(t=>{d.text(t,15,y);y+=6});y+=4;
+  d.setFont('helvetica','bold');d.text('Mês',15,y);d.text('Pago em',70,y);d.text('Valor',195,y,{align:'right'});y+=6;d.setFont('helvetica','normal');
+  ps.forEach(p=>{if(y>275){d.addPage();y=20}d.text(mesBr(p.mes),15,y);d.text(br(p.pago_em),70,y);d.text(moeda(p.valor),195,y,{align:'right'});y+=6});
+  d.setFont('helvetica','bold');d.text('Total',15,y+2);d.text(moeda(ps.reduce((s,p)=>s+(+p.valor||0),0)),195,y+2,{align:'right'});y+=14;d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(110);
+  d.text(d.splitTextToSize('Documento de apoio. Informe na declaração em "Pagamentos efetuados", como aluguel de imóvel, com o CPF do locador. Confira com um contador.',180),15,y);
+  const u=URL.createObjectURL(d.output('blob')),aa=document.createElement('a');aa.href=u;aa.download=`Alugueis pagos ${a}.pdf`;document.body.appendChild(aa);aa.click();aa.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function abrirManual(){modal={t:'manual'};const S=[['Começar',`<ol><li>Toque no <strong>link</strong> que o locador mandou pelo WhatsApp (ou use Contrato › Atualizar pelo link). Ou preencha você mesmo.</li><li>Instale na tela inicial (Android: ⋮ › Instalar app; iPhone: Compartilhar › Adicionar à Tela de Início).</li><li>Faça um backup por mês (aba Contrato).</li></ol>`],
+  ['Pagamentos',`<p>Cada mês mostra vencimento e valor. Pague pelo Pix (QR Code ou copia e cola), marque como pago, anexe o comprovante e envie ao locador. Guarde também o recibo que ele mandar. Em "Relatório para o IR" está o total pago no ano.</p>`],
+  ['Documentos',`<p>Pastas para contrato, recibos, comprovantes, vistoria, seguro, contas e documentos pessoais. Foto ou PDF, com validade opcional (o Início avisa quando estiver vencendo).</p>`],
+  ['Contas da casa',`<p>Lance luz, água, gás e internet com vencimento e comprovante. O Início avisa as que vencem em 7 dias.</p>`],
+  ['Manutenção',`<p>Registre o problema com fotos e toque em "Salvar e enviar ao locador". No celular, as fotos vão junto pelo compartilhamento.</p>`],
+  ['Minha vistoria',`<p>Na entrada, fotografe cada cômodo (Contrato › Minha vistoria). Na saída, faça a de saída com os mesmos cômodos. Gere o PDF com fotos e datas e envie ao locador: isso protege a sua caução.</p>`],
+  ['Saída do imóvel',`<p>Use o checklist de saída e a mensagem pronta de aviso prévio de 30 dias (aba Contrato).</p>`],
+  ['Lembretes e avisos',`<p>Em Início ou Contrato, use <strong>Lembretes no celular</strong> para colocar o vencimento na agenda. Ao pagar, toque em <strong>Avisar o locador</strong>: a mensagem leva um código que o app do locador lê sozinho. Pagou só uma parte? Registre o valor pago e o app mostra quanto falta.</p>`],
+  ['Privacidade',`<p>Seus dados ficam só neste aparelho. Nada é enviado para servidores. Por isso o backup é importante.</p>`]];
+  abrirModal(`<header><h2>Como usar</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div class="manual">${S.map(([t,h],i)=>`<details${i===0?' open':''}><summary>${t}</summary>${h}</details>`).join('')}</div>`)}
+
+// ---------- código para o app do locador ----------
+async function codigoInq(o){const j=JSON.stringify({app:'LHDF-INQ',v:1,contrato:CT().contrato_ref||'',...o});let u=new TextEncoder().encode(j),tag='j';
+  try{if(window.CompressionStream){u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());tag='z'}}catch{}
+  let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode(...u.subarray(i,i+8192));return 'LHDF-INQ:'+tag+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+// ---------- comprovante de quitação ----------
+async function quitacaoPdf(mes){if(!window.jspdf){toast('Aguarde, carregando…');return}const c=CT(),r=pgRec(mes),d=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  d.setFillColor(15,143,148);d.rect(0,0,210,22,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(14);d.text('LHDF Aluguéis — Inquilino',15,14);d.setTextColor(0,0,0);
+  let y=40;d.setFontSize(16);d.text('COMPROVANTE DE QUITAÇÃO',105,y,{align:'center'});y+=7;d.setFontSize(10);d.setFont('helvetica','normal');d.text('Pagamento confirmado pelo locador',105,y,{align:'center'});y+=14;
+  const L=(a,b)=>{d.setFont('helvetica','bold');d.text(a,20,y);d.setFont('helvetica','normal');d.text(d.splitTextToSize(String(b||'-'),120),70,y);y+=8};
+  L('Referência',`Aluguel de ${mesLongo(mes)}`);L('Valor pago',moeda(r.valor));L('Data do pagamento',br(r.pago_em));if(r.numero)L('Recibo do locador','nº '+r.numero);
+  L('Imóvel',[c.imovel_end,c.imovel_cidade].filter(Boolean).join(' – '));L('Locador',[c.locador_nome,c.locador_cpf&&'CPF '+c.locador_cpf].filter(Boolean).join(' – '));L('Locatário',[c.meu_nome,c.meu_cpf&&'CPF '+c.meu_cpf].filter(Boolean).join(' – '));
+  y+=8;d.setFontSize(9);d.setTextColor(90);d.text(d.splitTextToSize(`Este comprovante reproduz o pagamento registrado pelo locador no app LHDF Gestão de Aluguéis e enviado ao locatário em ${br((c.importado_em||'').slice(0,10))}. Para o recibo assinado, solicite ao locador.`,170),20,y);
+  const u=URL.createObjectURL(d.output('blob')),a=document.createElement('a');a.href=u;a.download=`Quitacao aluguel ${mes}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+// ---------- lembretes ----------
+function proxVenc(){const m=mesStr(hoje());let v=vencDe(m);if(v<hoje())v=vencDe(mesMais(m,1));return v}
+const dtc=d=>iso(d).replace(/-/g,'');
+function linkGoogle(){const c=CT(),v=proxVenc(),f=new Date(v.getTime()+DIA);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Pagar aluguel')+'&dates='+dtc(v)+'/'+dtc(f)+'&recur='+encodeURIComponent('RRULE:FREQ=MONTHLY;BYMONTHDAY='+Math.min(28,+c.dia_venc||1))+'&details='+encodeURIComponent(`Aluguel de ${moeda(c.valor)} • ${c.imovel_end||''}. Pague pelo app LHDF Inquilino.`)}
+function baixarIcs(){const c=CT(),ev=[],e2=t=>String(t).replace(/[,;\\]/g,m=>'\\'+m);
+  const add=(id,d,t,rr)=>ev.push(['BEGIN:VEVENT',`UID:${id}@lhdf-inquilino`,`DTSTAMP:${dtc(hoje())}T120000Z`,`DTSTART;VALUE=DATE:${dtc(d)}`,`DTEND;VALUE=DATE:${dtc(new Date(d.getTime()+DIA))}`,`SUMMARY:${e2(t)}`,rr?`RRULE:${rr}`:'','BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${e2(t)}`,'END:VALARM','END:VEVENT'].filter(Boolean).join('\r\n'));
+  add('venc',proxVenc(),`Pagar aluguel (${moeda(c.valor)})`,'FREQ=MONTHLY;BYMONTHDAY='+Math.min(28,+c.dia_venc||1));
+  const r=reajuste();if(r)add('reaj',r.A,'Reajuste do aluguel');if(c.data_inicio&&c.prazo_meses){const f=somaMeses(pd(c.data_inicio),+c.prazo_meses);if(f>=hoje())add('fim',f,'Fim do contrato de aluguel')}
+  if(c.seguro_venc&&pd(c.seguro_venc)>=hoje())add('seg',pd(c.seguro_venc),'Vence o seguro incêndio');
+  for(const k of tipo('conta').filter(k=>!k.pago&&k.venc&&pd(k.venc)>=hoje()))add('ct'+k.id,pd(k.venc),`Pagar ${k.nome} (${moeda(k.valor)})`);
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LHDF//Inquilino//PT',...ev,'END:VCALENDAR'].join('\r\n'),u=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),a=document.createElement('a');
+  a.href=u;a.download='Lembretes aluguel.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(ev.length+' lembrete(s) no arquivo: abra para adicionar à agenda.')}
+const blocoLembretes=()=>`<div class="bloco"><h3>Lembretes no celular</h3><p class="dica" style="margin-top:0">Receba aviso todo mês antes do vencimento, mesmo sem abrir o app.</p><div class="acoes" style="justify-content:flex-start"><button class="pri" data-act="agendaG">Google Agenda (Android)</button><button data-act="agendaI">Arquivo de agenda (iPhone e outros)</button></div></div>`;
+
+// ---------- pacote, backup ----------
+async function importarPacote(f){let o;try{o=JSON.parse(await f.text())}catch{toast('Arquivo inválido');return}return importarObj(o)}
+async function importarObj(o){
+  if(o?.app==='LHDF-inquilino-backup'){toast('Este é um backup: use "Restaurar backup".');return}
+  if(o?.app!=='LHDF-pacote-inquilino'){toast('Este arquivo não é um pacote do LHDF Gestão de Aluguéis');return}
+  const p=o.contrato||{},l=o.locador||{},im=o.imovel||{};
+  if(!await confirmar(`Importar o contrato de ${im.endereco||im.apelido||'imóvel'} enviado por ${l.nome||'seu locador'}?`,'Importar'))return;
+  const c={...CT(),id:'contrato',imovel_end:im.endereco||im.apelido||'',imovel_cidade:im.cidade||'',locador_nome:l.nome||'',locador_cpf:l.cpf||'',locador_tel:l.telefone||'',pix_chave:l.pix_chave||'',pix_nome:l.pix_nome||'',pix_cidade:l.pix_cidade||'',
+    valor:+p.valor_aluguel||0,dia_venc:+p.dia_vencimento||1,data_inicio:p.data_inicio||'',prazo_meses:+p.prazo_meses||null,indice:p.indice||'IPCA',multa:p.multa_percent??10,honorarios:p.honorarios_percent??10,juros:p.juros_mes_percent??1,
+    caucao:p.caucao_valor||null,seguro_seguradora:p.seguro_seguradora||'',seguro_venc:p.seguro_vencimento||'',acompanhar_desde:p.cobrar_desde||CT().acompanhar_desde||p.data_inicio||'',reajustes:o.reajustes||[],saida:p.data_saida||null,contrato_ref:p.id||CT().contrato_ref||'',
+    meu_nome:CT().meu_nome||o.inquilino?.nome||'',meu_cpf:CT().meu_cpf||'',importado_em:new Date().toISOString()};
+  await salvar(c);let n=0;for(const x of o.pagamentos||[]){const r=pgRec(x.mes);Object.assign(r,{valor:x.valor_pago,pago_em:x.pago_em,numero:x.numero,parcial:!!x.parcial,devido:x.parcial?Math.round(((x.valor_pago||0)+(x.saldo||0))*100)/100:x.valor_pago,origem:'locador'});await salvar(r);n++}
+  fechar();tab='inicio';render();toast(`Contrato importado${n?` com ${n} pagamento(s)`:''}.`);
+  const sem=meses().filter(m=>{const x=situacao(m);return x.st==='atrasado'}).sort();
+  if(sem.length&&await confirmar(`O locador ainda não registrou ${sem.length===1?'o mês de '+mesLongo(sem[0]):sem.length+' meses ('+mesBr(sem[0])+' a '+mesBr(sem.at(-1))+')'}. Você já pagou ${sem.length===1?'esse mês':'esses meses'}?`,'Sim, já paguei')){
+    for(const m of sem){const r=pgRec(m);Object.assign(r,{pago_em:iso(vencDe(m)),valor:valorMes(m),devido:valorMes(m),parcial:false,origem:'inquilino',declarado:true});await salvar(r)}
+    toast(`${sem.length} mês(es) marcados como pagos. Você pode ajustar datas e valores em Pagamentos.`)}}
+const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
+async function fazerBackup(leve){toast('Preparando backup…');const arqs=leve?[]:await tx('arq','readonly',s=>s.getAll());const out={app:'LHDF-inquilino-backup',versao:1,leve:!!leve,gerado_em:new Date().toISOString(),reg:[...R.values()],arq:[]};
+  for(const a of arqs)out.arq.push({id:a.id,nome:a.nome,type:a.type,data:await b64(a.blob)});
+  const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),nome=`Backup LHDF Inquilino ${leve?'dados ':''}${iso(hoje())}.json`,file=new File([blob],nome,{type:'application/json'});
+  try{if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){await navigator.share({files:[file],title:nome});return}}catch(e){if(e?.name==='AbortError')return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  await salvar({...(R.get('cfg')||{}),id:'cfg',backup_em:new Date().toISOString()});toast('Backup salvo')}
+async function restaurarBackup(f){let o;try{o=JSON.parse(await f.text())}catch{toast('Arquivo inválido');return}
+  if(o?.app==='LHDF-pacote-inquilino'){toast('Este é um pacote do locador: use "Importar pacote".');return}
+  if(o?.app!=='LHDF-inquilino-backup'){toast('Este arquivo não é um backup deste app');return}
+  if(!await confirmar(`Restaurar o backup de ${br((o.gerado_em||'').slice(0,10))}? Os dados atuais deste aparelho serão substituídos.`,'Restaurar'))return;
+  const bin=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+  await tx('reg','readwrite',s=>s.clear());if(!o.leve)await tx('arq','readwrite',s=>s.clear());
+  for(const a of o.arq||[])await tx('arq','readwrite',s=>s.put({id:a.id,nome:a.nome,type:a.type,blob:new Blob([bin(a.data)],{type:a.type})}));
+  R.clear();for(const r of o.reg||[]){await tx('reg','readwrite',s=>s.put(r));R.set(r.id,r)}render();toast('Backup restaurado')}
+
+// ---------- eventos ----------
+document.addEventListener('click',async ev=>{const tb=ev.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;render();scrollTo(0,0);return}
+  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  try{switch(a){
+  case'fechar':fechar();break;case'manual':abrirManual();break;case'editct':editarContrato();break;case'salvact':await salvarContrato();break;
+  case'pg':await abrirPagamento(el.dataset.m);break;
+  case'pagar':{const r=pgRec(modal.mes),v=num(val('pVal')),s0=situacao(modal.mes),dev=r.parcial?(r.devido??s0.valor):(s0.st==='pago'?(r.devido??r.valor):s0.valor+(s0.enc||0));if(!val('pData')||isNaN(v)||v<=0){toast('Informe data e valor');return}
+    const parc=v<dev-0.009&&r.origem!=='locador';if(parc&&!await confirmar(`O valor é menor que ${moeda(dev)}. Registrar como pagamento parcial (falta ${moeda(Math.round((dev-v)*100)/100)})?`,'Registrar parcial'))return;
+    Object.assign(r,{pago_em:val('pData'),valor:v,devido:Math.round(dev*100)/100,parcial:parc,previsao:parc?val('pPrev'):'',origem:r.origem==='locador'?'locador':'inquilino'});await salvar(r);toast(parc?'Pagamento parcial registrado':'Pagamento registrado');await abrirPagamento(modal.mes);break}
+  case'avisarpg':{const c=CT(),r=pgRec(modal.mes),cod=await codigoInq({tipo:'pg',mes:modal.mes,valor:r.valor,data:r.pago_em,parcial:!!r.parcial});
+    await compartilhar(r.comprovantes||[],`Olá${c.locador_nome?', '+c.locador_nome.split(' ')[0]:''}! Paguei o aluguel de ${mesLongo(modal.mes)}: ${moeda(r.valor)} em ${br(r.pago_em)}${r.parcial?` (parcial; o restante ${r.previsao?'até '+br(r.previsao):'em breve'})`:''}.${r.comprovantes?.length?' Segue o comprovante.':''}\n\nCódigo para o app do locador:\n${cod}`,c.locador_tel);break}
+  case'quitacao':await quitacaoPdf(modal.mes);break;
+  case'agendaG':window.open(linkGoogle(),'_blank','noopener');await salvar({...(R.get('cfg')||{}),id:'cfg',lembrete_ok:true});break;case'agendaI':baixarIcs();await salvar({...(R.get('cfg')||{}),id:'cfg',lembrete_ok:true});break;
+  case'despagar':{if(!await confirmar('Desmarcar este pagamento?'))return;const r=pgRec(modal.mes);delete r.pago_em;await salvar(r);await abrirPagamento(modal.mes);break}
+  case'enviarcomp':{const c=CT(),r=pgRec(modal.mes),cod=r.pago_em?await codigoInq({tipo:'pg',mes:modal.mes,valor:r.valor,data:r.pago_em,parcial:!!r.parcial}):'';await compartilhar(r.comprovantes||[],`Olá! Segue o comprovante do pagamento do aluguel de ${mesLongo(modal.mes)}${r.valor?` (${moeda(r.valor)})`:''}.${cod?`\n\nCódigo para o app do locador:\n${cod}`:''}`,c.locador_tel);break}
+  case'rmcomp':case'rmrec':{const r=pgRec(modal.mes),k=a==='rmcomp'?'comprovantes':'recibos';r[k]=(r[k]||[]).filter(x=>x!==el.dataset.a);await delArq(el.dataset.a);await salvar(r);await abrirPagamento(modal.mes);break}
+  case'ver':await verArquivo(el.dataset.a);break;case'voltarver':verArquivo.volta?.();break;
+  case'compartilhar':await compartilhar([el.dataset.a],'',null);break;
+  case'pasta':pasta=el.dataset.p;render();break;case'doc':await abrirDoc(el.dataset.id);break;
+  case'salvadoc':{const d=R.get(modal.id);d.nome=val('dNome')||d.nome;d.pasta=val('dPasta');d.validade=val('dVal');await salvar(d);fechar();toast('Documento salvo');break}
+  case'rmdoc':{if(!await confirmar('Excluir este documento?'))return;const d=R.get(modal.id);await delArq(d.arq);await apagar(d.id);fechar();break}
+  case'sharedoc':{const d=R.get(modal.id);await compartilhar([d.arq],d.nome,null);break}
+  case'conta':await abrirConta(el.dataset.id);break;
+  case'salvaconta':{const v=num(val('kVal'));if(!val('kNome')){toast('Informe qual é a conta');return}
+    await salvar({...(R.get(modal.id)||{}),id:modal.id,tipo:'conta',nome:val('kNome'),ref:val('kRef'),venc:val('kVenc'),valor:isNaN(v)?null:v,pago:!!val('kPago'),pago_em:val('kData')||(val('kPago')?iso(hoje()):''),arqs:modal.arqs});fechar();toast('Conta salva');break}
+  case'rmkarq':{modal.arqs=modal.arqs.filter(x=>x!==el.dataset.a);await delArq(el.dataset.a);$('#kArqs').innerHTML=await arqChips(modal.arqs,'rmkarq');break}
+  case'rmconta':{if(!await confirmar('Excluir esta conta?'))return;for(const x of modal.arqs)await delArq(x);await apagar(modal.id);fechar();break}
+  case'chamado':await abrirChamado(el.dataset.id);break;
+  case'salvachamado':case'enviarchamado':{if(!val('hTit')){toast('Descreva o problema');return}const x={...(R.get(modal.id)||{}),id:modal.id,tipo:'chamado',titulo:val('hTit'),data:val('hData'),desc:val('hDesc'),status:val('hSt'),nota:val('hNota'),fotos:modal.fotos};
+    if(a==='enviarchamado'){x.enviado=new Date().toISOString();await salvar(x);const c=CT();const cod=await codigoInq({tipo:'chamado',titulo:x.titulo,desc:x.desc,data:x.data});await compartilhar(x.fotos,`Olá${c.locador_nome?', '+c.locador_nome.split(' ')[0]:''}! Preciso de manutenção no imóvel${c.imovel_end?' ('+c.imovel_end+')':''}:\n\n${x.titulo}${x.desc?'\n'+x.desc:''}\nDesde: ${br(x.data)}\n\nPodemos combinar uma visita?\n\nCódigo para o app do locador:\n${cod}`,c.locador_tel)}
+    else{await salvar(x);toast('Pedido salvo')}fechar();break}
+  case'rmfoto':{modal.fotos=modal.fotos.filter(x=>x!==el.dataset.a);await delArq(el.dataset.a);$('#hArqs').innerHTML=await arqChips(modal.fotos,'rmfoto');break}
+  case'rmchamado':{if(!await confirmar('Excluir este pedido?'))return;for(const x of modal.fotos)await delArq(x);await apagar(modal.id);fechar();break}
+  case'msg':abrirMsg(el.dataset.tipo);break;case'enviarmsg':window.open(zapLink(CT().locador_tel,$('#mTxt').value),'_blank','noopener');break;
+  case'copiar':{const t=$(el.dataset.s);try{await navigator.clipboard.writeText(t.value);toast('Copiado')}catch{t.select();toast('Texto selecionado: copie')}break}
+  case'ir':abrirIR();break;case'iano':modal.ano=+el.dataset.v;$('#irC').innerHTML=modal.html(modal.ano);break;case'irpdf':irPdf();break;
+  case'backup':await fazerBackup(false);break;case'backupl':await fazerBackup(true);break;
+  case'colar':abrirColar();break;
+  case'importacola':{const o=await lerCodigo(val('colaTxt')).catch(()=>null);if(!o){toast('Link inválido. Copie o link inteiro que o locador mandou.');return}await importarObj(o);break}
+  case'ioscopia':{try{await navigator.clipboard.writeText(modal.link);toast('Link copiado. Agora adicione à Tela de Início.')}catch{toast('Não consegui copiar: volte ao WhatsApp e copie o link.')}break}
+  case'iosaqui':{const o=await lerCodigo(modal.link).catch(()=>null);if(o)await importarObj(o);break}
+  case'instalar':if(instalar.ev){instalar.ev.prompt();instalar.ev=null;$('#btnInst').hidden=true}else abrirModal(`<header><h2>Instalar o app</h2><button class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>${ehIOS?'<ol><li>No Safari, toque em <strong>Compartilhar</strong> (quadrado com seta).</li><li>Toque em <strong>Adicionar à Tela de Início</strong>.</li><li>Abra o app pelo ícone novo.</li></ol>':'<p>No menu do navegador (⋮), toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</p>'}`);break;
+  case'vnova':novaVist(el.dataset.f);break;case'vabrir':abrirVist(el.dataset.id);break;
+  case'vaddc':{const n=val('vNovo');if(!n){toast('Digite o nome do cômodo');return}modal.v.comodos.push({nome:n,obs:'',fotos:[]});await renderVist();break}
+  case'vrmc':{const i=+el.dataset.i;if(!await confirmar(`Remover "${modal.v.comodos[i].nome}"?`))return;modal.v.comodos.splice(i,1);await renderVist();break}
+  case'vrmf':{for(const c of modal.v.comodos)c.fotos=c.fotos.filter(x=>x!==el.dataset.a);await renderVist();break}
+  case'vsalva':await salvarVist();fechar();break;
+  case'vdel':{if(!await confirmar('Excluir esta vistoria e as fotos?'))return;for(const c of modal.v.comodos)for(const f of c.fotos)await delArq(f);await apagar(modal.v.id);fechar();break}
+  case'venvia':{if(!window.jspdf){toast('Aguarde, carregando…');return}await salvarVist();toast('Montando o PDF…');const v=modal.v,blob=await vistPdf(v),nome=`Vistoria de ${v.fase==='saida'?'saida':'entrada'} ${v.data}.pdf`,file=new File([blob],nome,{type:'application/pdf'});
+    v.enviada=new Date().toISOString();await salvar({...v});
+    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text:`Olá! Segue a minha vistoria de ${v.fase==='saida'?'saída':'entrada'} do imóvel, com fotos de ${br(v.data)}.`});break}}catch(e){if(e?.name==='AbortError')break}
+    const u=URL.createObjectURL(blob),aa=document.createElement('a');aa.href=u;aa.download=nome;document.body.appendChild(aa);aa.click();aa.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('PDF baixado: envie ao locador pelo WhatsApp (clipe › Documento).');break}
+  }}catch(e){console.error(e);toast('Erro: '+(e.message||e))}});
+document.addEventListener('input',ev=>{const t=ev.target;if(modal?.t!=='vist')return;if(t.dataset.vc!=null)modal.v.comodos[+t.dataset.vc].nome=t.value;else if(t.dataset.vo!=null)modal.v.comodos[+t.dataset.vo].obs=t.value});
+document.addEventListener('change',async ev=>{const t=ev.target,fs=[...(t.files||[])];
+  try{if(t.dataset.ck!=null){const sd={...(R.get('saida')||{itens:{}}),id:'saida'};sd.itens={...sd.itens,[t.dataset.ck]:t.checked};await salvar(sd);return}
+  if(!fs.length)return;
+  if(t.id==='pacote')await importarPacote(fs[0]);
+  else if(t.id==='bkArq')await restaurarBackup(fs[0]);
+  else if(t.id==='novoDoc'){let last;for(const f of fs){const aid=await guardarArquivo(f);last={id:uid('doc'),tipo:'doc',nome:(f.name||'Documento').replace(/\.\w+$/,''),pasta:pasta!=='Todas'?pasta:'Outros',arq:aid,criado:new Date().toISOString()};await salvar(last)}
+    if(fs.length===1)await abrirDoc(last.id);else toast(fs.length+' documentos adicionados')}
+  else if(t.id==='pgComp'||t.id==='pgRec'){const r=pgRec(modal.mes),k=t.id==='pgComp'?'comprovantes':'recibos';r[k]=[...(r[k]||[]),await guardarArquivo(fs[0])];await salvar(r);await abrirPagamento(modal.mes);toast(t.id==='pgComp'?'Comprovante anexado':'Recibo anexado')}
+  else if(t.dataset.vf!=null&&modal?.t==='vist'){toast('Guardando fotos…');for(const f of fs)modal.v.comodos[+t.dataset.vf].fotos.push(await guardarArquivo(f));modal.v.data=val('vData')||modal.v.data;await renderVist()}
+  else if(t.id==='kArq'){modal.arqs.push(await guardarArquivo(fs[0]));$('#kArqs').innerHTML=await arqChips(modal.arqs,'rmkarq')}
+  else if(t.id==='hFotos'){for(const f of fs)modal.fotos.push(await guardarArquivo(f));$('#hArqs').innerHTML=await arqChips(modal.fotos,'rmfoto')}}
+  catch(e){console.error(e);toast('Erro: '+(e.message||e))}finally{if(t.type==='file')t.value=''}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!$('#conf').classList.contains('on'))fechar()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fechar()});
+
+// ---------- início ----------
+async function checarLink(){if(!location.hash.includes('p=')||!DB)return;const link=location.href;try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  if(ehIOS&&!instalado())abrirIOSImport(link);else{const o=await lerCodigo(link).catch(()=>null);if(o)await importarObj(o);else toast('Link do locador incompleto. Peça para ele enviar de novo.')}}
+const instalar={ev:null};addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar.ev=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true});
+(async()=>{render();carregarIndices();try{DB=await abrirDB();const rs=await tx('reg','readonly',s=>s.getAll());rs.forEach(r=>R.set(r.id,r));render()}
+  catch(e){$('#app').innerHTML='<p class="vazio">Este navegador não permite guardar dados aqui. Abra pelo Chrome (Android) ou Safari (iPhone), fora do modo anônimo.</p>';return}
+  try{if(navigator.storage?.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch{}
+  const b=R.get('cfg')?.backup_em,docs=tipo('doc').length+tipo('pg').length;if(docs>3&&(!b||Date.now()-new Date(b)>35*DIA)){const av=$('#aviso');av.textContent='Faça um backup: seus dados ficam só neste aparelho (aba Contrato › Baixar backup).';av.style.display='block'}
+  await checarLink();addEventListener('hashchange',checarLink);
+  if(ehIOS&&!instalado())$('#btnInst').hidden=false;
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+}
+</script>
+</body>
+</html>

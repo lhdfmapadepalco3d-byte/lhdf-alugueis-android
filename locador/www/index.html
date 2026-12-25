@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="nativo.js"></script><script src="claude-local.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LHDF Gestão de Aluguéis</title>
+<meta name="claude:search" content="Aplicativo de gestão de imóveis alugados: cadastro de imóveis, inquilinos e contratos, documentos anexados, tempo de estadia, lixeira, busca, pedidos de manutenção, lembretes na agenda, reajuste anual por IGP-M, IPCA ou INPC com carta ao inquilino, cobrança mensal por Pix com QR Code e recibo em PDF, controle de IPTU e condomínio, relatórios de rentabilidade, inadimplência e Imposto de Renda, e gerador de contrato de locação residencial em PDF. Mostra um painel com contratos ativos, aluguel mensal total e alertas de fim de prazo. Faixa azul-marinho no topo, abas e listas limpas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#070c20);--card:light-dark(#fff,#111a3a);--ink:light-dark(#0b1433,#e9ecf7);--mut:light-dark(#5a6383,#9aa3c4);--line:light-dark(#e3e6f0,#223061);--navy:#0b1433;--acc:#3b4fd8;--teal:#4fc1c6;--warn:#e8452c;--sun:#f7e463}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ghost{background:transparent}
+.perigo{color:var(--warn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0!important;padding:3px 12px!important;padding-inline-start:8.5em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header.topo{background:var(--navy);color:#fff;padding:20px 16px 0}
+.topo .in{max-width:1240px;margin:0 auto}
+.topo h1{font-size:clamp(26px,5vw,40px);font-weight:800}
+.marca{display:flex;align-items:center;gap:14px}
+.logo{width:clamp(48px,9vw,64px);height:clamp(48px,9vw,64px);padding:0;border:0;background:none;border-radius:16px;flex:none;cursor:pointer;transition:transform .15s}
+.logo:hover{transform:scale(1.06)}
+.manual details{border-top:1px solid var(--line);padding:4px 0}.manual summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;display:flex;align-items:center}.manual ol,.manual ul{margin:0 0 10px;padding-inline-start:22px}.manual li{margin:4px 0}
+.topo p{margin:4px 0 14px;color:#c9d0ee;font-size:14px}
+nav.abas{display:flex;gap:4px;overflow-x:auto}
+nav.abas button{background:transparent;border:0;border-radius:10px 10px 0 0;color:#c9d0ee;padding:0 18px;flex:none}
+nav.abas button[aria-current=true]{background:var(--bg);color:var(--ink)}
+#aviso{display:none;background:var(--sun);color:#0b1433;padding:12px 16px;font-weight:600}
+</style>
+<header class="topo"><div class="in">
+  <div class="marca"><button class="logo" data-act="manual" aria-label="Abrir o manual de instruções" title="Manual de instruções"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#3b4fd8"/><path d="M14 31 32 16l18 15" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 28v20h26V28" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="36" r="5" fill="#f7e463"/><path d="M32 41v8M32 45h4" stroke="#f7e463" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="14" r="7" fill="#4fc1c6"/><path d="M50 10.3v.3M50 13.6v4.4" stroke="#0b1433" stroke-width="2.6" stroke-linecap="round"/></svg></button><h1>LHDF Gestão de Aluguéis</h1></div>
+  <p id="status">Conectando…</p>
+  <nav class="abas" id="abas">
+    <button data-tab="painel">Painel</button>
+    <button data-tab="contratos">Contratos</button>
+    <button data-tab="imoveis">Imóveis</button>
+    <button data-tab="inquilinos">Inquilinos</button>
+    <button data-tab="reajustes">Reajustes</button>
+    <button data-tab="cobranca">Cobrança</button>
+    <button data-tab="relatorios">Relatórios</button>
+  </nav>
+</div></header>
+<div id="aviso"></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
+.bnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--navy);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+.bnav button{flex:1;background:transparent;border:0;color:#c9d0ee;font-size:13px;padding:0 4px;min-height:48px}.bnav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+@media(max-width:700px){nav.abas{display:none}.bnav{display:flex}main{padding-bottom:110px}#toast{bottom:84px}.topo p{margin-bottom:12px}}
+.cab{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:8px 0 14px}
+.cab h2{font-size:24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:24px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px}.stat b{font-size:22px}.stat span{font-size:13px}}
+.stat{background:var(--navy);color:#fff;border-radius:16px;padding:18px}
+.stat b{display:block;font:800 clamp(28px,4vw,38px)/1.1 "Red Hat Display",sans-serif}
+.stat span{color:#c9d0ee;font-size:14px}
+.stat.alerta{background:var(--warn)}.stat.alerta span{color:#fff}
+.lista{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:14px 16px;min-height:64px;font-weight:400}
+.item:last-child{border-bottom:0}
+.item:hover{background:light-dark(#f0f2fa,#18234a)}
+.item .tx{flex:1}
+.item strong{display:block;font-weight:600}
+.item small{color:var(--mut);display:block}
+.tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:light-dark(#e7f6f7,#123a40);color:light-dark(#0f6b70,#7fdde1);flex:none}
+.tag.w{background:light-dark(#fde8e5,#4a1610);color:var(--warn)}
+.barra{height:6px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--teal)}
+.barra.w i{background:var(--warn)}
+.vazio{padding:28px 16px;color:var(--mut);text-align:center}
+h3.sec{font-size:19px;margin:26px 0 10px}
+</style>
+<main id="app"><p class="vazio">Carregando…</p></main>
+<nav class="bnav" aria-label="Navegação"><button data-tab="painel">Painel</button><button data-tab="cobranca">Cobrança</button><button data-tab="contratos">Contratos</button><button data-tab="reajustes">Reajustes</button><button data-act="mais" id="btnMais">Mais</button></nav>
+
+<style>
+.fundo{position:fixed;inset:0;background:rgba(5,9,25,.55);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px;z-index:10}
+.fundo.on{display:flex}
+.janela{background:var(--bg);border-radius:18px;width:100%;max-width:720px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.janela header{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.janela header h2{flex:1;font-size:24px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.campo label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.campo input,.campo select,.campo textarea{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.campo.largo{grid-column:1/-1}
+.secf{border:1px solid var(--line);border-radius:12px;margin-top:12px;background:var(--card)}.secf summary{cursor:pointer;font-weight:700;padding:12px 14px;min-height:48px;display:flex;align-items:center;gap:8px}.secf[open] summary{border-bottom:1px solid var(--line)}.secf .grade{padding:12px 14px}
+.acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.bloco h3{font-size:18px;margin-bottom:8px}
+.dh{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+.docs ul{list-style:none;margin:8px 0 0;padding:0}
+.docs li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.docs li a{font-weight:600;color:var(--acc);flex:1}
+.docs li small{color:var(--mut)}
+.dica{color:var(--mut);font-size:14px}
+.forte{font-weight:600}.forte.w{color:var(--warn)}
+
+.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px}
+.idx label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.idx input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chips button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.conta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0}
+.conta div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.conta b{display:block;font:800 22px/1.2 "Red Hat Display",sans-serif}
+.conta span{font-size:13px;color:var(--mut)}
+.janela textarea.carta{width:100%;min-height:240px;font-size:15px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:30;max-width:90vw}
+</style>
+<div class="fundo" id="modal"><div class="janela" id="janela"></div></div>
+<div class="fundo" id="conf"><div class="janela" style="max-width:420px"><h2 id="confTxt" style="font-size:20px;margin-bottom:16px"></h2><div class="acoes"><button id="confNao">Cancelar</button><button class="pri" id="confSim" style="background:var(--warn);border-color:var(--warn)">Excluir</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script src="qrcode.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TAB=['imoveis','inquilinos','contratos','documentos','indices','reajustes','pagamentos','contas','config','despesas','vistorias','lixeira','chamados'];
+const S={imoveis:[],inquilinos:[],contratos:[],documentos:[],indices:[],reajustes:[],pagamentos:[],contas:[],config:[],despesas:[],vistorias:[],lixeira:[],chamados:[]};
+let anoRel=new Date().getFullYear();
+let mesSel=null,dl=null;
+let idxSel='IGP-M',anoSel=new Date().getFullYear(),pend=false;
+let tab='painel',db=null,assets=null,root=null,modal=null,restaurar=null,novoArq=null,carregado=new Set();
+
+// ---------- formatos ----------
+const moeda=v=>v==null||v===''?'-':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pd=s=>{if(!s)return null;const[y,m,d]=String(s).split('-').map(Number);return y&&m&&d?new Date(y,m-1,d):null};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const br=s=>{const d=pd(s);return d?d.toLocaleDateString('pt-BR'):'-'};
+const hoje=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const num=s=>{s=String(s).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return isNaN(n)?NaN:n};
+const decBr=v=>typeof v==='number'?String(v).replace('.',','):(v??'');
+const somaMeses=(d,n)=>{const a=new Date(d.getFullYear(),d.getMonth()+n,1);const u=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();return new Date(a.getFullYear(),a.getMonth(),Math.min(d.getDate(),u))};
+const dif=(a,b)=>{if(b<=a)return'0 dias';let an=b.getFullYear()-a.getFullYear(),me=b.getMonth()-a.getMonth(),di=b.getDate()-a.getDate();
+  if(di<0){me--;di+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(me<0){an--;me+=12}
+  const p=[];if(an)p.push(an+(an==1?' ano':' anos'));if(me)p.push(me+(me==1?' mês':' meses'));if(di)p.push(di+(di==1?' dia':' dias'));
+  if(!p.length)return'0 dias';return p.length==1?p[0]:p.slice(0,-1).join(', ')+' e '+p.at(-1)};
+const DIA=864e5;
+const estadia=c=>{const i=pd(c.data_inicio);if(!i)return null;const f=somaMeses(i,+c.prazo_meses||0),h=hoje();
+  const rest=Math.round((f-h)/DIA),tot=Math.round((f-i)/DIA);
+  if(c.indeterminado&&rest<0)return{i,f,rest,alerta:false,prog:1,dec:dif(i,h),txt:'Prazo indeterminado desde '+br(iso(f))};
+  return{i,f,rest,alerta:rest<=60,prog:tot>0?Math.min(1,Math.max(0,(h-i)/DIA/tot)):1,dec:dif(i,h),txt:rest<0?'Prazo encerrado há '+dif(f,h):'Faltam '+dif(h,f)}};
+const nomeImovel=id=>S.imoveis.find(x=>x.id===id)?.apelido||'?';
+const nomeInq=id=>S.inquilinos.find(x=>x.id===id)?.nome||'?';
+function toastDesfazer(m,fn){const t=$('#toast');t.textContent='';const sp=document.createElement('span');sp.textContent=m;const b=document.createElement('button');b.textContent='Desfazer';b.style.cssText='margin-left:12px;min-height:36px;background:var(--teal);color:#0b1433;border:0';b.onclick=()=>{t.style.display='none';fn()};t.append(sp,b);t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',7000)}
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)};
+const status=m=>$('#status').textContent=m;
+const aviso=m=>{const a=$('#aviso');a.textContent=m;a.style.display=m?'block':'none'};
+
+// ---------- cadastros: [chave, rótulo, tipo, obrigatório, opções, padrão] ----------
+const CFG={
+  imoveis:{titulo:'Imóvel',ent:'imovel',campos:()=>[
+    ['apelido','Nome / apelido do imóvel','texto',1],['endereco','Endereço'],['cidade','Cidade'],
+    ['tipo','Tipo','opcoes',0,[['casa','Casa'],['apartamento','Apartamento'],['comercial','Comercial'],['outro','Outro']]],
+    ['iptu_inscricao','Inscrição do IPTU'],['valor_imovel','Valor estimado do imóvel (R$), para a rentabilidade','dec'],['observacoes','Observações','multi']]},
+  inquilinos:{titulo:'Inquilino',ent:'inquilino',campos:()=>[
+    ['nome','Nome completo','texto',1],['cpf','CPF'],['telefone','Telefone / WhatsApp'],['email','E-mail'],
+    ['§','Dados para o contrato'],['qualificacao','Nacionalidade, estado civil e profissão (ex.: brasileiro, casado, professor)'],['rg','RG (com órgão, ex.: 12.345.678-9 SSP/SP)'],['endereco_atual','Endereço atual (antes de mudar)'],
+    ['§','Cônjuge / 2º locatário'],['conjuge_nome','Cônjuge / 2º locatário — nome'],['conjuge_qualif','Cônjuge — nacionalidade e profissão'],['conjuge_rg','Cônjuge — RG'],['conjuge_cpf','Cônjuge — CPF'],
+    ['§','Garantia e observações'],['garantia_tipo','Garantia','opcoes',0,[['fiador','Fiador'],['caucao','Caução'],['seguro','Seguro-fiança'],['titulo','Título de capitalização'],['nenhuma','Sem garantia']]],
+    ['garantia_detalhe','Detalhes da garantia (fiador, valor da caução…)','multi'],['observacoes','Observações','multi']]},
+  contratos:{titulo:'Contrato',ent:'contrato',campos:()=>[
+    ['imovel_id','Imóvel','opcoes',1,S.imoveis.map(i=>[i.id,i.apelido])],
+    ['inquilino_id','Inquilino','opcoes',1,S.inquilinos.map(i=>[i.id,i.nome])],
+    ['data_inicio','Início do contrato','data',1],['prazo_meses','Prazo (meses)','int',1,null,30],
+    ['valor_aluguel','Valor do aluguel (R$)','dec',1],['dia_vencimento','Dia do vencimento','int',1,null,10],
+    ['indice','Índice de reajuste','opcoes',1,[['IPCA','IPCA'],['IGP-M','IGP-M'],['INPC','INPC']],'IPCA'],
+    ['status','Situação','opcoes',1,[['ativo','Ativo'],['encerrado','Encerrado']],'ativo'],
+    ['§','Cobrança e encargos de atraso'],['cobrar_desde','Controlar cobranças e reajustes a partir de (vazio = início do contrato)','data'],
+    ['multa_percent','Multa por atraso (%)','dec',0,null,10],['honorarios_percent','Honorários de cobrança após 5 dias (%)','dec',0,null,10],
+    ['juros_mes_percent','Juros ao mês após 30 dias (%)','dec',0,null,1],
+    ['§','Garantia e fiadores'],['caucao_valor','Valor da caução (R$), se houver','dec'],
+    ['fiador1_nome','Fiador 1 — nome'],['fiador1_qualif','Fiador 1 — nacionalidade, estado civil e profissão'],['fiador1_rg','Fiador 1 — RG'],['fiador1_cpf','Fiador 1 — CPF'],
+    ['fiador2_nome','Fiador 2 / cônjuge do fiador — nome'],['fiador2_qualif','Fiador 2 — nacionalidade e profissão'],['fiador2_rg','Fiador 2 — RG'],['fiador2_cpf','Fiador 2 — CPF'],
+    ['fiador_endereco','Fiadores — endereço'],
+    ['§','Seguro incêndio'],['seguro_seguradora','Seguradora'],['seguro_apolice','Nº da apólice'],
+    ['seguro_vencimento','Vencimento da apólice','data'],['seguro_valor','Valor do prêmio (R$)','dec'],
+    ['§','Moradores e observações'],['moradores','Pessoas que vão morar (nomes separados por vírgula)','multi'],
+    ['observacoes','Observações','multi']]},
+  contas:{titulo:'Conta (IPTU / condomínio)',ent:'conta',campos:()=>[
+    ['imovel_id','Imóvel','opcoes',1,S.imoveis.map(i=>[i.id,i.apelido])],
+    ['tipo','Tipo','opcoes',1,[['IPTU','IPTU'],['Condomínio','Condomínio']],'IPTU'],
+    ['referencia','Referência (ex.: parcela 3/10, dez/2026)'],['vencimento','Vencimento','data',1],['valor','Valor (R$)','dec',1],
+    ['linha_digitavel','Código de barras / linha digitável'],
+    ['repassar','Repassar ao inquilino?','opcoes',1,[['nao','Não'],['sim','Sim, somar ao aluguel']],'nao'],
+    ['parcelar_em','Dividir o repasse em quantos meses? (ex.: 12 para IPTU pago à vista; vazio = 1)','int'],
+    ['status','Situação','opcoes',1,[['aberto','Em aberto'],['pago','Pago']],'aberto'],['pago_em','Pago em','data'],
+    ['observacoes','Observações','multi']]},
+  despesas:{titulo:'Despesa',ent:'despesa',campos:()=>[
+    ['imovel_id','Imóvel','opcoes',1,S.imoveis.map(i=>[i.id,i.apelido])],['descricao','Descrição','texto',1],
+    ['categoria','Categoria','opcoes',1,[['Manutenção','Manutenção / reforma'],['Seguro','Seguro'],['Taxa','Taxas e tarifas'],['Administração','Administração / corretagem'],['Outro','Outro']],'Manutenção'],
+    ['data','Data do pagamento','data',1],['valor','Valor (R$)','dec',1],['observacoes','Observações','multi']]}
+};
+const camposDe=t=>CFG[t].campos().filter(x=>x[0]!=='§');
+const CATS=['Contrato','Documento pessoal','Comprovante','Vistoria','Garantia','Outro'];
+
+// ---------- reajuste ----------
+// Índices oficiais (IBGE: IPCA/INPC; FGV: IGP-M). Atualizados em 19/12/2026, até nov/2026.
+let IDX_OF={"IPCA":{"2025-01":0.16,"2025-02":1.31,"2025-03":0.56,"2025-04":0.43,"2025-05":0.26,"2025-06":0.24,"2025-07":0.26,"2025-08":-0.11,"2025-09":0.48,"2025-10":0.09,"2025-11":0.18,"2025-12":0.33,"2026-01":0.33,"2026-02":0.7,"2026-03":0.88,"2026-04":0.67,"2026-05":0.58,"2026-06":0.16,"2026-07":0.07,"2026-08":-0.32,"2026-09":0.82,"2026-10":0.14,"2026-11":0.36},"INPC":{"2025-01":0.0,"2025-02":1.48,"2025-03":0.51,"2025-04":0.48,"2025-05":0.35,"2025-06":0.23,"2025-07":0.21,"2025-08":-0.21,"2025-09":0.52,"2025-10":0.03,"2025-11":0.03,"2025-12":0.21,"2026-01":0.39,"2026-02":0.56,"2026-03":0.91,"2026-04":0.81,"2026-05":0.65,"2026-06":0.14,"2026-07":-0.01,"2026-08":-0.32,"2026-09":0.82,"2026-10":0.22,"2026-11":0.41},"IGP-M":{"2025-01":0.27,"2025-02":1.06,"2025-03":-0.34,"2025-04":0.24,"2025-05":-0.49,"2025-06":-1.67,"2025-07":-0.77,"2025-08":0.36,"2025-09":0.42,"2025-10":-0.36,"2025-11":0.27,"2025-12":-0.01,"2026-01":0.41,"2026-02":-0.73,"2026-03":0.52,"2026-04":2.73,"2026-05":0.84,"2026-06":-0.5,"2026-07":-1.16,"2026-08":-0.22,"2026-09":1.57,"2026-10":1.47,"2026-11":1.24}},IDX_ATE='nov/2026';
+async function carregarIndices(){try{const r=await fetch(new URL('indices.json',location.href),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j?.indices){IDX_OF=j.indices;IDX_ATE=j.ate||IDX_ATE;MEMO.clear();agendarRender()}}catch{}}
+const idxVal=(ind,m)=>{const x=S.indices.find(d=>d.id===`${ind}_${m}`);return x&&x.valor!=null?x.valor:IDX_OF[ind]?.[m]??null};
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesStr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const mesBr=m=>{const[y,mm]=m.split('-');return MESES[mm-1]+'/'+y};
+const pctBr=p=>(p>=0?'+':'')+p.toFixed(2).replace('.',',')+'%';
+function proxReaj(c){const i=pd(c.data_inicio);if(!i)return null;
+  const feitos=S.reajustes.filter(r=>r.contrato_id===c.id).map(r=>r.aniversario).sort();
+  let n=1;if(feitos.length){const u=pd(feitos.at(-1));while(somaMeses(i,12*n)<=u)n++}
+  const cd=pd(c.cobrar_desde);if(cd)while(somaMeses(i,12*n)<cd)n++;
+  return somaMeses(i,12*n)}
+function calcReaj(c,A){const ind=c.indice||'IGP-M',meses=[],falta=[];let f=1;
+  for(let k=12;k>=1;k--)meses.push(mesStr(new Date(A.getFullYear(),A.getMonth()-k,1)));
+  for(const m of meses){const v=idxVal(ind,m);if(v==null)falta.push(m);else f*=1+v/100}
+  return{ind,meses,falta,pct:(f-1)*100}}
+function reajInfo(c){const A=proxReaj(c);if(!A)return null;const r=calcReaj(c,A),dias=Math.round((A-hoje())/DIA);
+  const antes=+c.valor_aluguel||0,depois=Math.round(antes*(1+r.pct/100)*100)/100;return{A,dias,antes,depois,...r}}
+const reajProximos=()=>S.contratos.filter(c=>c.status==='ativo').map(c=>({c,r:reajInfo(c)})).filter(x=>x.r).sort((a,b)=>a.r.A-b.r.A);
+function itemReaj({c,r}){const perto=r.dias<=30;
+  const st=r.falta.length?`Faltam ${r.falta.length} índice(s) de ${r.ind}`:`${r.ind} 12 meses: ${pctBr(r.pct)} → ${moeda(r.pct<0?r.antes:r.depois)}`;
+  return `<button class="item" data-act="reaj" data-id="${esc(c.id)}"><div class="tx"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong>
+  <small>Reajuste em ${esc(br(iso(r.A)))} (${r.dias<0?'atrasado há '+(-r.dias)+' dias':r.dias===0?'hoje':'em '+r.dias+' dias'}) • ${esc(st)}</small></div>
+  ${perto?`<span class="tag w">${r.dias<0?'Atrasado':'Próximo'}</span>`:''}</button>`}
+function telaReajustes(){
+  const lst=reajProximos();
+  const anos=[anoSel-1,anoSel,anoSel+1];
+  const campos=MESES.map((n,i)=>{const m=`${anoSel}-${String(i+1).padStart(2,'0')}`,x=S.indices.find(d=>d.id===`${idxSel}_${m}`);
+    const of=IDX_OF[idxSel]?.[m];
+    return `<div><label for="ix_${m}">${n}/${anoSel}${of!=null&&!(x&&x.valor!=null)?' ✓':''}</label><input id="ix_${m}" data-mes="${m}" inputmode="decimal" placeholder="${of!=null?esc(decBr(of)):'%'}" value="${x&&x.valor!=null?esc(decBr(x.valor)):''}"></div>`}).join('');
+  return `<div class="cab"><h2>Próximos reajustes</h2><a class="btn" style="text-decoration:none" href="${CALC_BCB}" target="_blank" rel="noopener">Calculadora do Cidadão (BCB)</a></div>
+  <p class="dica">Toque num contrato abaixo para ver o reajuste. A tela mostra as datas certas para conferir na calculadora e um campo para colar o percentual dela.</p>
+  <div class="lista">${lst.length?lst.map(itemReaj).join(''):'<p class="vazio">Nenhum contrato ativo.</p>'}</div>
+  <h3 class="sec">Índices mensais (%)</h3>
+  <p class="dica">Os índices oficiais (IPCA e INPC do IBGE, IGP-M da FGV) já vêm no app até <strong>${IDX_ATE}</strong> e aparecem em cinza com ✓. Você só precisa digitar um mês para corrigir ou completar, e o valor digitado vale no lugar do oficial. Para atualizar a tabela, peça ao Claude: "atualize os índices".</p>
+  <div class="chips">${['IGP-M','IPCA','INPC'].map(k=>`<button data-act="idx" data-v="${k}" aria-pressed="${k===idxSel}">${k}</button>`).join('')}
+  <span style="flex:1"></span>${anos.map(a=>`<button data-act="ano" data-v="${a}" aria-pressed="${a===anoSel}">${a}</button>`).join('')}</div>
+  <div class="idx">${campos}</div>`}
+function cartaTxt(c,r,valor){const im=S.imoveis.find(x=>x.id===c.imovel_id)||{},q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{};
+  return `Prezado(a) ${q.nome||''},
+
+Conforme o contrato de locação do imóvel ${im.apelido||''}${im.endereco?' ('+im.endereco+(im.cidade?', '+im.cidade:'')+')':''}, informamos que a partir de ${br(iso(r.A))} o aluguel será reajustado pelo índice ${r.ind}, acumulado de ${mesBr(r.meses[0])} a ${mesBr(r.meses[11])}: ${pctBr(r.pct)}.
+
+Valor atual: ${moeda(r.antes)}
+Novo valor: ${moeda(valor)}
+Vencimento: todo dia ${c.dia_vencimento??'-'}.
+
+Qualquer dúvida, estou à disposição.
+
+Atenciosamente,
+Luis Henrique da Fonseca`}
+const CALC_BCB='https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores';
+const mmaaaa=m=>m.slice(5,7)+'/'+m.slice(0,4);
+function reajFinal(c,ov){const r=reajInfo(c);if(!r)return null;if(ov==null||isNaN(ov))return r;
+  return{...r,pct:ov,falta:[],depois:Math.round(r.antes*(1+ov/100)*100)/100,fonte:'calculadora'}}
+function abrirReajuste(id,ov){
+  const c=S.contratos.find(x=>x.id===id),r=c&&reajFinal(c,ov);if(!r)return;
+  modal={t:'reajuste',id,pct:ov??null};novoArq=null;
+  const calc=`<div class="bloco"><h3>Calculadora do Cidadão (Banco Central)</h3>
+    <p class="dica" style="margin-top:0">Abra a calculadora e preencha: índice <strong>${esc(r.ind)} (${r.ind==='IGP-M'?'FGV':'IBGE'})</strong>, data inicial <strong>${mmaaaa(r.meses[0])}</strong>, data final <strong>${mmaaaa(r.meses[11])}</strong> e valor <strong>${esc(decBr(r.antes))}</strong>. Depois copie aqui o <strong>percentual correspondente</strong> que ela mostrar.</p>
+    <div class="grade"><div class="campo"><label for="rjPct">Percentual da calculadora (%)</label><input id="rjPct" inputmode="decimal" placeholder="ex.: 4,6312" value="${ov!=null?esc(decBr(ov)):''}"></div></div>
+    <div class="acoes" style="justify-content:flex-start;flex-wrap:wrap"><a class="btn" style="text-decoration:none" href="${CALC_BCB}" target="_blank" rel="noopener">Abrir Calculadora do Cidadão</a><button data-act="usarpct">Usar este percentual</button>${ov!=null?'<button class="ghost" data-act="limparpct">Voltar para a tabela de índices</button>':''}</div></div>`;
+  const neg=r.pct<0,q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{};
+  const fone=String(q.telefone||'').replace(/\D/g,'');
+  const valor=neg?r.antes:r.depois;
+  $('#janela').innerHTML=`<header><h2>Reajuste</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><br><span class="dica">Aniversário: ${esc(br(iso(r.A)))} • Índice: ${esc(r.ind)} • ${esc(mesBr(r.meses[0]))} a ${esc(mesBr(r.meses[11]))}</span></p>${calc}
+  ${r.falta.length?`<div class="bloco"><h3>Ou pela tabela de índices</h3><p class="dica">Faltam na aba Reajustes os meses de ${esc(r.ind)}: ${esc(r.falta.map(mesBr).join(', '))}.</p><div class="acoes"><button class="pri" data-act="iridx" data-v="${esc(r.ind)}" data-ano="${r.falta[0].slice(0,4)}">Ir para os índices</button></div></div>`:`
+  <div class="conta"><div><span>Valor atual</span><b>${esc(moeda(r.antes))}</b></div><div><span>${esc(r.ind)} 12 meses${r.fonte?' (calculadora BCB)':''}</span><b>${esc(pctBr(r.pct))}</b></div><div><span>Novo valor</span><b id="rjNovo">${esc(moeda(valor))}</b></div></div>
+  ${neg?`<p class="dica" style="background:var(--sun);color:#0b1433;padding:10px 14px;border-radius:10px">O índice deu negativo. Pelo contrato, o aluguel não diminui: o valor fica mantido.</p>`:''}
+  <div class="campo" style="margin-top:12px"><label for="rjCarta">Carta para o inquilino (pode editar)</label><textarea id="rjCarta" class="carta">${esc(cartaTxt(c,r,valor))}</textarea></div>
+  <div class="acoes" style="flex-wrap:wrap"><button data-act="copiar">Copiar carta</button>
+  ${fone?`<a class="btn" style="background:#1f9d55;text-decoration:none" id="rjZap" href="https://wa.me/${fone.length<=11?'55'+fone:fone}?text=${encodeURIComponent(cartaTxt(c,r,valor))}" target="_blank" rel="noopener">Enviar no WhatsApp</a>`:''}
+  <button class="pri" data-act="aplicar" data-id="${esc(c.id)}">Aplicar reajuste</button></div>`}`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'});
+}
+async function aplicarReaj(id){
+  const c=S.contratos.find(x=>x.id===id),r=c&&reajFinal(c,modal?.pct);if(!r||r.falta.length)return;
+  const novo=r.pct<0?r.antes:r.depois;
+  if(!await confirmar(`Aplicar reajuste: ${moeda(r.antes)} → ${moeda(novo)} a partir de ${br(iso(r.A))}?`))return;
+  try{
+    await root.collection('reajustes').doc().set({contrato_id:id,aniversario:iso(r.A),indice:r.ind,periodo_ini:r.meses[0],periodo_fim:r.meses[11],percentual:Math.round(r.pct*10000)/10000,fonte:r.fonte||'tabela',valor_antes:r.antes,valor_depois:novo,aplicado_em:new Date().toISOString()});
+    await root.collection('contratos').doc(id).update({valor_aluguel:novo,atualizado_em:new Date().toISOString()});
+    fechar();toast('Reajuste aplicado')}
+  catch(e){toast('Erro: '+(e.message||e.code))}
+}
+async function salvarIndice(el){
+  const m=el.dataset.mes,ref=root.collection('indices').doc(`${idxSel}_${m}`),raw=el.value.trim();
+  try{
+    if(raw===''){await ref.delete();return}
+    const v=num(raw);if(isNaN(v)||v<-50||v>50){toast('Índice inválido em '+mesBr(m));return}
+    await ref.set({indice:idxSel,mes:m,valor:v});
+  }catch(e){toast('Erro ao salvar índice: '+(e.message||e.code))}
+}
+
+// ---------- cobrança ----------
+const r2=v=>Math.round(v*100)/100;
+const mesAtual=()=>mesStr(new Date());
+const mesMais=(m,n)=>{const[y,mm]=m.split('-').map(Number);return mesStr(new Date(y,mm-1+n,1))};
+const vencDe=(c,mes)=>{const[y,m]=mes.split('-').map(Number);return new Date(y,m-1,Math.min(+c.dia_vencimento||1,new Date(y,m,0).getDate()))};
+const CONF=()=>S.config.find(d=>d.id==='pix')||null;
+const zap=(fone,t)=>{fone=String(fone||'').replace(/\D/g,'');return `https://wa.me/${fone?(fone.length<=11?'55'+fone:fone):''}?text=${encodeURIComponent(t)}`};
+const contratosDoMes=mes=>S.contratos.filter(c=>c.status==='ativo'&&c.data_inicio&&inicioCob(c)<=mes);
+const MEMO=new Map();
+function cobranca(c,mes){const k=c.id+'|'+mes;let v=MEMO.get(k);if(!v){v=cobranca0(c,mes);MEMO.set(k,v)}return v}
+function cobranca0(c,mes){
+  const pg=S.pagamentos.find(p=>p.id===`${c.id}_${mes}`),venc=vencDe(c,mes);
+  const itens=pg?pg.itens:[{desc:'Aluguel '+mesBr(mes),valor:valorMes(c,venc)},
+    ...repassesMes(c,mes)];
+  const base=r2(itens.reduce((s,i)=>s+i.valor,0)),dias=Math.max(0,Math.round((hoje()-venc)/DIA));
+  const E=pg?null:encargos(c,base,dias),enc=pg?(pg.encargos||0):E.t;
+  const total=r2(base+enc);
+  return{pg,venc,itens,base,dias,E,enc,total,falta:pg?(pg.parcial?pg.saldo:0):total,st:pg?(pg.parcial?'parcial':'pago'):dias>0?'atrasado':'aberto'}}
+function valorMes(c,venc){const v=iso(venc),rs=S.reajustes.filter(r=>r.contrato_id===c.id&&r.aniversario>v).sort((a,b)=>a.aniversario.localeCompare(b.aniversario));
+  return rs.length?+rs[0].valor_antes||0:+c.valor_aluguel||0}
+const inicioCob=c=>(c.cobrar_desde||c.data_inicio||'').slice(0,7);
+function repassesMes(c,mes){const out=[];
+  for(const k of S.contas){if(k.imovel_id!==c.imovel_id||k.repassar!=='sim'||!k.vencimento)continue;
+    const n=Math.max(1,+k.parcelar_em||1),m0=k.vencimento.slice(0,7);
+    for(let j=0;j<n;j++)if(mesMais(m0,j)===mes){const v=+k.valor||0,p=r2(v/n),val=j===n-1?r2(v-p*(n-1)):p;
+      out.push({desc:k.tipo+(k.referencia?' '+k.referencia:'')+(n>1?` (${j+1}/${n})`:''),valor:val})}}
+  return out}
+function encargos(c,base,dias){if(dias<=0)return{multa:0,hon:0,jur:0,t:0};
+  const multa=r2(base*(c.multa_percent??10)/100),hon=dias>5?r2(base*(c.honorarios_percent??10)/100):0,jur=dias>30?r2(base*(c.juros_mes_percent??1)/100*dias/30):0;
+  return{multa,hon,jur,t:r2(multa+hon+jur)}}
+const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .\-@+_\/]/g,'').trim();
+const tlv=(i,v)=>i+String(v.length).padStart(2,'0')+v;
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function pixCode(valor,txid){const cf=CONF();if(!cf)return'';
+  const p=tlv('00','01')+tlv('26',tlv('00','br.gov.bcb.pix')+tlv('01',String(cf.chave).trim()))+tlv('52','0000')+tlv('53','986')
+    +(valor>0?tlv('54',valor.toFixed(2)):'')+tlv('58','BR')+tlv('59',semAc(cf.nome).toUpperCase().slice(0,25)||'RECEBEDOR')
+    +tlv('60',semAc(cf.cidade).toUpperCase().slice(0,15)||'BRASIL')+tlv('62',tlv('05',(String(txid||'').replace(/[^A-Za-z0-9]/g,'').slice(0,25))||'***'))+'6304';
+  return p+crc16(p)}
+const qrImg=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return `<img alt="QR Code Pix" src="${q.createDataURL(6,8)}" style="width:min(100%,260px);image-rendering:pixelated;background:#fff;border-radius:12px">`}catch{return'<p class="dica">QR Code indisponível: use o copia e cola.</p>'}};
+function extenso(v){const u=['','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'],
+  d=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'],
+  c=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+  const a9=n=>{if(n===100)return'cem';const p=[];if(n>=100){p.push(c[Math.floor(n/100)]);n%=100}
+    if(n>=20)p.push(d[Math.floor(n/10)]+(n%10?' e '+u[n%10]:''));else if(n>0)p.push(u[n]);return p.join(' e ')};
+  const int=n=>{const mi=Math.floor(n/1e6),mil=Math.floor(n%1e6/1000),r=n%1000,p=[];
+    if(mi)p.push(a9(mi)+(mi>1?' milhões':' milhão'));if(mil)p.push(mil===1?'mil':a9(mil)+' mil');if(r)p.push(a9(r));
+    return p.length>1&&r&&(r<100||r%100===0)?p.slice(0,-1).join(' ')+' e '+p.at(-1):p.join(' ')};
+  const re=Math.floor(v+1e-9),ce=Math.round((v-re)*100);let s='';
+  if(re)s=int(re)+(re===1?' real':re%1e6===0?' de reais':' reais');if(ce)s+=(s?' e ':'')+a9(ce)+(ce===1?' centavo':' centavos');return s||'zero reais'}
+const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const mesLongo=m=>{const[y,mm]=m.split('-');return MESL[mm-1]+' de '+y};
+const dataLonga=s=>{const d=pd(s);return d?`${d.getDate()} de ${MESL[d.getMonth()]} de ${d.getFullYear()}`:''};
+function reciboTxt(c,mes,pg){const im=S.imoveis.find(x=>x.id===c.imovel_id)||{},q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},cf=CONF()||{};
+  return `RECIBO DE ALUGUEL Nº ${pg.numero||''}
+
+Recebi de ${q.nome||''}${q.cpf?', CPF '+q.cpf:''} a importância de ${moeda(pg.valor_pago)} (${extenso(pg.valor_pago)}), referente ao aluguel de ${mesLongo(mes)} do imóvel ${im.apelido||''}${im.endereco?', situado em '+im.endereco+(im.cidade?', '+im.cidade:''):''}:
+
+${pg.itens.map(i=>`• ${i.desc}: ${moeda(i.valor)}`).join('\n')}${pg.encargos?`\n• Multa e juros por atraso: ${moeda(pg.encargos)}`:''}
+Total pago: ${moeda(pg.valor_pago)}${(pg.historico||[]).length>1?' ('+pg.historico.map(h=>br(h.data)+': '+moeda(h.valor)).join('; ')+')':' em '+br(pg.pago_em)}.${pg.parcial?`\nPagamento PARCIAL. Saldo a pagar: ${moeda(pg.saldo)}${pg.previsao?' até '+br(pg.previsao):''}.`:''}
+
+${pg.parcial?'Dou quitação apenas do valor recebido acima.':'Dou plena e geral quitação do valor acima.'}
+
+${cf.cidade||''}${cf.cidade?', ':''}${dataLonga(pg.pago_em)}.
+
+${cf.nome||'Locador'}`}
+async function reciboPdf(c,mes,pg){
+  if(!window.jspdf){toast('Gerador de PDF não carregou. Use "Copiar recibo".');return}
+  if(!dl){toast('Download indisponível aqui. Use "Copiar recibo".');return}
+  const im=S.imoveis.find(x=>x.id===c.imovel_id)||{},q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},cf=CONF()||{};
+  const doc=novoPdf();let y=40;
+  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('RECIBO DE ALUGUEL',105,y,{align:'center'});y+=8;
+  doc.setFontSize(12);doc.setFont('helvetica','normal');doc.text(`Nº ${pg.numero||''}   •   Valor: ${moeda(pg.valor_pago)}`,105,y,{align:'center'});y+=14;
+  const t=`Recebi de ${q.nome||''}${q.cpf?', CPF '+q.cpf:''}, a importância de ${moeda(pg.valor_pago)} (${extenso(pg.valor_pago)}), referente ao aluguel de ${mesLongo(mes)} do imóvel ${im.apelido||''}${im.endereco?', situado em '+im.endereco+(im.cidade?', '+im.cidade:''):''}, conforme abaixo:`;
+  const ls=doc.splitTextToSize(t,170);doc.text(ls,20,y);y+=ls.length*6+6;
+  const linha=(a,b,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.text(a,25,y);doc.text(b,190,y,{align:'right'});y+=8};
+  doc.setDrawColor(200);doc.line(20,y-5,190,y-5);
+  pg.itens.forEach(i=>linha(i.desc,moeda(i.valor)));if(pg.encargos)linha('Multa e juros por atraso',moeda(pg.encargos));
+  doc.line(20,y-5,190,y-5);linha('Total pago',moeda(pg.valor_pago),true);y+=4;
+  doc.setFont('helvetica','normal');doc.text(`Pagamento recebido em ${br(pg.pago_em)}. Dou plena e geral quitação do valor acima.`,20,y);y+=22;
+  doc.text(`${cf.cidade||''}${cf.cidade?', ':''}${dataLonga(pg.pago_em)}.`,20,y);y+=30;
+  const as=ASS();if(as?.img)try{doc.addImage(as.img,'PNG',80,y-19,50,17)}catch{}
+  doc.line(55,y,155,y);y+=6;doc.text(cf.nome||'Locador',105,y,{align:'center'});timbrar(doc);
+  try{await dl.save({filename:`Recibo ${semAc(q.nome)||'aluguel'} ${mes}.pdf`,data:doc.output('blob')});}
+  catch(e){toast('Download cancelado ou bloqueado.')}
+}
+function itemCob(c,mes){const k=cobranca(c,mes);
+  const tag=k.st==='pago'?'<span class="tag">Pago</span>':k.st==='parcial'?`<span class="tag w">Parcial — falta ${esc(moeda(k.falta))}</span>`:k.st==='atrasado'?`<span class="tag w">Atrasado ${k.dias}d</span>`:`<span class="tag" style="background:var(--line);color:var(--ink)">Vence ${esc(br(iso(k.venc)).slice(0,5))}</span>`;
+  return `<button class="item" data-act="cob" data-id="${esc(c.id)}"><div class="tx"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong>
+  <small>${esc(moeda(k.st==='pago'?k.pg.valor_pago:k.total))}${k.itens.length>1?' • aluguel + '+(k.itens.length-1)+' repasse(s)':''}${k.enc&&k.st!=='pago'?' • com multa/juros':''}</small></div>${tag}</button>`}
+function stContaTag(k){if(k.status==='pago')return'<span class="tag">Pago</span>';const v=pd(k.vencimento),di=v?Math.round((v-hoje())/DIA):0;
+  return di<0?`<span class="tag w">Atrasada ${-di}d</span>`:di<=7?`<span class="tag w">Vence em ${di}d</span>`:`<span class="tag" style="background:var(--line);color:var(--ink)">${esc(br(k.vencimento).slice(0,5))}</span>`}
+const itemConta=k=>`<button class="item" data-act="abrir" data-t="contas" data-id="${esc(k.id)}"><div class="tx"><strong>${esc(k.tipo)}${k.referencia?' '+esc(k.referencia):''} — ${esc(nomeImovel(k.imovel_id))}</strong><small>${esc(moeda(k.valor))} • vence ${esc(br(k.vencimento))}${k.repassar==='sim'?' • repassa ao inquilino':''}</small></div>${stContaTag(k)}</button>`;
+function telaCobranca(){
+  const mes=mesSel||=mesAtual(),cs=contratosDoMes(mes);
+  const tot=cs.reduce((a,c)=>{const k=cobranca(c,mes);if(k.pg)a.r+=k.pg.valor_pago;a.p+=k.falta;return a},{r:0,p:0});
+  const contas=[...S.contas].sort((a,b)=>(a.status==='pago')-(b.status==='pago')||(a.vencimento||'').localeCompare(b.vencimento||''));
+  return `<div class="cab"><h2>Cobrança</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-act="colarcod">Colar código do inquilino</button><button data-act="cfgpix">${CONF()?'Dados do Pix':'Configurar Pix'}</button></div></div>
+  ${!CONF()?'<p class="dica" style="background:var(--sun);color:#0b1433;padding:10px 14px;border-radius:10px">Configure sua chave Pix para gerar o QR Code das cobranças.</p>':''}
+  <div class="chips"><button data-act="mes" data-v="-1" aria-label="Mês anterior">◀</button><strong style="font:800 20px 'Red Hat Display';padding:0 8px">${esc(mesLongo(mes))}</strong><button data-act="mes" data-v="1" aria-label="Próximo mês">▶</button></div>
+  <div class="stats"><div class="stat"><b>${esc(moeda(tot.r))}</b><span>Recebido no mês</span></div><div class="stat${tot.p?' alerta':''}"><b>${esc(moeda(tot.p))}</b><span>A receber no mês</span></div></div>
+  <div class="lista">${cs.length?cs.map(c=>itemCob(c,mes)).join(''):'<p class="vazio">Nenhum contrato ativo neste mês.</p>'}</div>
+  <div class="cab" style="margin-top:28px"><h2>IPTU e condomínio</h2><button class="pri" data-act="novo" data-t="contas">+ Nova conta</button></div>
+  <div class="lista">${contas.length?contas.map(itemConta).join(''):'<p class="vazio">Nenhuma conta cadastrada.</p>'}</div>`}
+function abrirCobranca(id,manter){
+  const c=S.contratos.find(x=>x.id===id),mes=mesSel||mesAtual();if(!c)return;
+  const k=cobranca(c,mes),q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{};
+  modal={t:'cobranca',id,mes};novoArq=null;
+  const linhas=k.itens.map(i=>`<li style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(i.desc)}</span><span>${esc(moeda(i.valor))}</span></li>`).join('')
+    +(k.E?[['Multa ('+k.dias+' dias de atraso)',k.E.multa],['Honorários de cobrança (após 5 dias)',k.E.hon],['Juros (após 30 dias)',k.E.jur]]:[['Multa, honorários e juros',k.enc]]).filter(x=>x[1]).map(([t,v])=>`<li style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(t)}</span><span>${esc(moeda(v))}</span></li>`).join('');
+  let corpo;
+  if(k.pg){const rt=reciboTxt(c,mes,k.pg);
+    corpo=`<div class="conta"><div><span>${k.pg.parcial?'Pago até agora':'Pago em'}</span><b>${esc(k.pg.parcial?moeda(k.pg.valor_pago):br(k.pg.pago_em))}</b></div><div><span>${k.pg.parcial?'Falta pagar':'Valor pago'}</span><b style="${k.pg.parcial?'color:var(--warn)':''}">${esc(moeda(k.pg.parcial?k.pg.saldo:k.pg.valor_pago))}</b></div><div><span>Recibo</span><b>Nº ${esc(k.pg.numero)}</b></div></div>
+    ${(k.pg.historico||[]).length>1||k.pg.parcial?`<p class="dica">Pagamentos: ${esc((k.pg.historico||[]).map(h=>br(h.data)+' '+moeda(h.valor)).join(' • '))}${k.pg.previsao&&k.pg.parcial?' • restante combinado para '+esc(br(k.pg.previsao)):''}</p>`:''}
+    ${k.pg.parcial?`<div class="bloco"><h3>Registrar parcela / restante</h3><div class="grade"><div class="campo"><label for="prData">Data</label><input id="prData" type="date" value="${iso(hoje())}"></div><div class="campo"><label for="prValor">Valor (R$)</label><input id="prValor" inputmode="decimal" value="${esc(decBr(k.pg.saldo))}"></div></div><div class="acoes"><button class="pri" data-act="pagaresto">Registrar</button></div></div>`:''}
+    <div class="campo"><label for="rcTxt">Recibo (pode editar antes de copiar)</label><textarea id="rcTxt" class="carta">${esc(rt)}</textarea></div>
+    <div class="acoes" style="flex-wrap:wrap"><button class="ghost perigo" data-act="desfazpg">Desfazer pagamento</button><button data-act="copiarrc">Copiar recibo</button>
+    <a class="btn" style="background:#1f9d55;text-decoration:none" href="${esc(zap(q.telefone,rt))}" target="_blank" rel="noopener">Enviar recibo no WhatsApp</a>
+    ${dl?'<button class="pri" data-act="pdfrc">Baixar recibo em PDF</button>':''}</div>
+    ${!ASS()?'<p class="dica">Dica: cadastre sua assinatura para ela sair no recibo. <button class="ghost" data-act="assinatura" style="min-height:32px;padding:0 6px;text-decoration:underline">Cadastrar assinatura</button></p>':''}
+    <div class="acoes" style="justify-content:flex-start;flex-wrap:wrap">${btnGov}${assets?'<label class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Anexar recibo assinado<input type="file" id="raArq" accept="application/pdf" hidden></label>':''}</div>`}
+  else{const code=pixCode(k.total,`ALUG${mes.replace('-','')}${c.id.slice(0,8)}`);
+    const msg=`Olá, ${q.nome||''}! Segue a cobrança do aluguel de ${mesLongo(mes)}:\n${k.itens.map(i=>`• ${i.desc}: ${moeda(i.valor)}`).join('\n')}${k.enc?`\n• Multa, honorários e juros por atraso: ${moeda(k.enc)}`:''}\nTotal: ${moeda(k.total)}\nVencimento: ${br(iso(k.venc))}${code?`\n\nPix copia e cola:\n${code}`:''}`;
+    corpo=`${code?`<div class="bloco" style="text-align:center"><h3>Pix — ${esc(moeda(k.total))}</h3>${qrImg(code)}
+      <div class="campo" style="text-align:start;margin-top:10px"><label for="pxCode">Pix copia e cola</label><textarea id="pxCode" rows="3" readonly style="font-size:13px">${esc(code)}</textarea></div>
+      <div class="acoes" style="flex-wrap:wrap"><button data-act="copiarpx">Copiar código Pix</button>${`<a class="btn" style="background:#1f9d55;text-decoration:none" href="${esc(zap(q.telefone,msg))}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>`}</div></div>`
+      :'<div class="bloco"><p class="dica">Configure o Pix para gerar QR Code.</p><button data-act="cfgpix">Configurar Pix</button></div>'}
+    <div class="bloco"><h3>Registrar pagamento</h3><div class="grade">
+      <div class="campo"><label for="pgData">Data do pagamento</label><input id="pgData" type="date" value="${iso(hoje())}"></div>
+      <div class="campo"><label for="pgValor">Valor recebido (R$)</label><input id="pgValor" inputmode="decimal" value="${esc(decBr(k.total))}"></div>
+      <div class="campo"><label for="pgPrev">Se for parcial: data combinada para o restante</label><input id="pgPrev" type="date"></div></div>
+      <p class="dica">Recebeu só uma parte ou fez acordo? Informe o valor recebido: o app registra como parcial e controla o saldo.</p>
+      <div class="acoes"><button class="pri" data-act="pagar">Marcar como pago e gerar recibo</button></div></div>`}
+  $('#janela').innerHTML=`<header><h2>Aluguel de ${esc(mesBr(mes))}</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><br><span class="dica">Vencimento: ${esc(br(iso(k.venc)))}</span></p>
+  <ul style="list-style:none;padding:0;margin:12px 0">${linhas}<li style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid var(--ink);font-weight:700"><span>Total</span><span>${esc(moeda(k.pg?k.pg.valor_pago:k.total))}</span></li></ul>${corpo}${compHtml(c,mes)}
+  <div class="bloco"><div class="dh"><h3>Mensagens prontas para o WhatsApp</h3><button data-act="zap" data-id="${esc(c.id)}" data-m="${mes}" data-tipo="${k.pg?(k.pg.parcial?'saldo':'recebido'):k.st==='atrasado'?(k.dias>30?'notif':'atraso'):'lembrete'}">Abrir mensagens</button></div><p class="dica" style="margin:0">Lembrete, aviso de atraso, notificação, pedido de comprovante e outras.</p></div>`;
+  $('#modal').classList.add('on');if(!manter)$('#janela').scrollIntoView({block:'start'});
+}
+function compHtml(c,mes){const ds=S.documentos.filter(d=>d.entidade==='contrato'&&d.entidade_id===c.id&&d.mes===mes);
+  return `<div class="bloco docs"><div class="dh"><h3>Comprovantes e recibo assinado</h3>${assets?'<label class="btn">Anexar comprovante<input type="file" id="cpArq" accept="image/*,application/pdf" hidden></label>':''}</div>
+  <p class="dica" style="margin:4px 0 0">Recebeu o comprovante pelo WhatsApp? Salve a imagem ou o PDF e anexe aqui. No celular, use "Compartilhar" no WhatsApp e salve em Arquivos ou Fotos.</p>
+  ${ds.length?'<ul>'+ds.map(d=>`<li><a href="/_blob/${encodeURIComponent(d.asset_id)}" target="_blank" rel="noopener">${esc(d.nome)}</a><small>${esc(br((d.criado_em||'').slice(0,10)))}</small><button class="ghost perigo" data-act="excdoc" data-id="${esc(d.id)}">Excluir</button></li>`).join('')+'</ul>':''}</div>`}
+async function anexarComprovante(file,cat='Comprovante'){const c=S.contratos.find(x=>x.id===modal.id),mes=modal.mes;
+  const keep={pgData:$('#pgData')?.value,pgValor:$('#pgValor')?.value,pgPrev:$('#pgPrev')?.value};toast('Enviando comprovante…');
+  try{const up=await assets.upload(file);
+    await root.collection('documentos').doc().set({entidade:'contrato',entidade_id:c.id,mes,nome:`${cat} ${mesBr(mes)} — ${nomeInq(c.inquilino_id)}`,categoria:cat,data_validade:null,asset_id:up.id,tipo:up.contentType||file.type||'',criado_em:new Date().toISOString()});
+    toast(cat+' anexado');setTimeout(()=>{if(modal?.t!=='cobranca')return;abrirCobranca(c.id,true);for(const[k,v]of Object.entries(keep))if(v!=null&&$('#'+k))$('#'+k).value=v},300)}
+  catch(e){toast('Erro ao enviar: '+(e.message||e.code))}}
+
+// ---------- mensagens WhatsApp ----------
+const TIPOS_ZAP=[['lembrete','Lembrete de vencimento'],['cobranca','Cobrança com Pix'],['atraso','Aviso de atraso'],['notif','Notificação de débito (formal)'],['saldo','Cobrança de saldo (pagamento parcial)'],['comprovante','Pedir comprovante'],['recebido','Confirmar recebimento'],['reajuste','Aviso de reajuste próximo'],['fimprazo','Fim do prazo / renovação'],['seguro','Seguro incêndio'],['vistoria','Agendar vistoria / visita'],['manutencao','Retorno sobre manutenção'],['livre','Mensagem livre']];
+function textoZap(c,tipo,mes){const q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},im=S.imoveis.find(x=>x.id===c.imovel_id)||{},L=CONFL()||{};
+  const k=cobranca(c,mes),nome=(q.nome||'').split(' ')[0],ass=`\n\n${(L.nome||CONF()?.nome||'').split(' ')[0]||''}`.trimEnd(),end=im.endereco||im.apelido||'imóvel';
+  const code=pixCode(k.falta||k.total,`ALUG${mes.replace('-','')}${c.id.slice(0,8)}`),pix=code?`\n\nPix copia e cola:\n${code}`:'';
+  const itens=k.itens.map(i=>`• ${i.desc}: ${moeda(i.valor)}`).join('\n');
+  const enc=k.E&&k.E.t?`\n• Multa (${c.multa_percent??10}%): ${moeda(k.E.multa)}${k.E.hon?`\n• Honorários de cobrança (${c.honorarios_percent??10}%): ${moeda(k.E.hon)}`:''}${k.E.jur?`\n• Juros: ${moeda(k.E.jur)}`:''}`:'';
+  const r=c.status==='ativo'?reajInfo(c):null,fim=c.data_inicio?somaMeses(pd(c.data_inicio),+c.prazo_meses||0):null;
+  switch(tipo){
+   case'lembrete':return `Olá, ${nome}! Tudo bem? Passando para lembrar que o aluguel de ${mesLongo(mes)} vence em ${br(iso(k.venc))}.\n\n${itens}\nTotal: ${moeda(k.base)}${pix}\n\nDepois de pagar, me mande o comprovante por aqui, por favor. Obrigado!${ass}`;
+   case'cobranca':return `Olá, ${nome}! Segue a cobrança do aluguel de ${mesLongo(mes)}:\n${itens}${enc}\nTotal: ${moeda(k.total)}\nVencimento: ${br(iso(k.venc))}${pix}${ass}`;
+   case'atraso':return `Olá, ${nome}. Até o momento não identifiquei o pagamento do aluguel de ${mesLongo(mes)}, vencido em ${br(iso(k.venc))} (${k.dias} dia${k.dias===1?'':'s'} de atraso).\n\nConforme o contrato, o valor atualizado é:\n${itens}${enc}\nTotal: ${moeda(k.total)}${pix}\n\nSe já pagou, por favor me envie o comprovante. Caso precise conversar sobre o pagamento, estou à disposição.${ass}`;
+   case'notif':return `NOTIFICAÇÃO DE DÉBITO\n\nPrezado(a) ${q.nome||''}${q.cpf?', CPF '+q.cpf:''},\n\nNa qualidade de locador do imóvel situado em ${end}${im.cidade?' – '+im.cidade:''}, notifico V.Sa. de que permanece em aberto o aluguel de ${mesLongo(mes)}, vencido em ${br(iso(k.venc))}, cujo valor atualizado, com multa, honorários e juros previstos no contrato de locação, é de ${moeda(k.total)}:\n${itens}${enc}\n\nSolicito a regularização no prazo de 5 (cinco) dias a contar do recebimento desta, ${code?'pelo Pix abaixo, ':''}com envio do comprovante. Não havendo pagamento, poderão ser adotadas as medidas previstas no contrato e na Lei nº 8.245/91, inclusive cobrança judicial, ação de despejo e inclusão em cadastros de proteção ao crédito.${pix}\n\n${L.foro||'Jundiaí/SP'}, ${dataLonga(iso(hoje()))}.\n${L.nome||''}${L.cpf?' – CPF '+L.cpf:''}`;
+   case'saldo':return k.pg?.parcial?`Olá, ${nome}! Recebi ${moeda(k.pg.valor_pago)} do aluguel de ${mesLongo(mes)}, obrigado. Ficou um saldo de ${moeda(k.pg.saldo)}${k.pg.previsao?`, combinado para ${br(k.pg.previsao)}`:''}.${code?`\n\nPix do saldo (copia e cola):\n${code}`:''}${ass}`:`Olá, ${nome}! Não há saldo pendente do aluguel de ${mesLongo(mes)}.${ass}`;
+   case'comprovante':return `Olá, ${nome}! Pode me enviar por aqui o comprovante do pagamento do aluguel de ${mesLongo(mes)}, por favor? Assim já emito o recibo. Obrigado!${ass}`;
+   case'recebido':return k.pg?`Olá, ${nome}! Confirmo o recebimento de ${moeda(k.pg.valor_pago)} referente ao aluguel de ${mesLongo(mes)}${k.pg.parcial?` (pagamento parcial; saldo de ${moeda(k.pg.saldo)})`:''}. Obrigado! O recibo segue em seguida.${ass}`:`Olá, ${nome}! Assim que o pagamento de ${mesLongo(mes)} for confirmado, envio o recibo.${ass}`;
+   case'reajuste':return r?`Olá, ${nome}! Um aviso: em ${br(iso(r.A))} o contrato faz aniversário e o aluguel será reajustado pelo ${r.ind}, conforme o contrato.${r.falta.length?' Assim que o índice do período sair, envio o valor certinho.':` A variação acumulada foi de ${pctBr(r.pct)}, e o aluguel passa de ${moeda(r.antes)} para ${moeda(r.pct<0?r.antes:r.depois)}.`} Envio a carta de reajuste formal em seguida.${ass}`:`Olá, ${nome}!${ass}`;
+   case'fimprazo':return `Olá, ${nome}! O prazo do contrato de locação do imóvel ${end} ${fim&&fim<hoje()?'venceu em':'vence em'} ${fim?br(iso(fim)):'[data]'}. Gostaria de saber se você tem interesse em continuar no imóvel, para combinarmos a renovação. Fico no aguardo!${ass}`;
+   case'seguro':return `Olá, ${nome}! Conforme o contrato, o imóvel precisa estar com o seguro contra incêndio em dia, com o locador como beneficiário. Pode me enviar por aqui a apólice atual (ou a renovação)? Obrigado!${ass}`;
+   case'vistoria':return `Olá, ${nome}! Gostaria de agendar uma breve vistoria no imóvel, conforme previsto no contrato. Quais dias e horários ficam bons para você nesta semana ou na próxima?${ass}`;
+   case'manutencao':return `Olá, ${nome}! Recebi sua mensagem sobre o problema no imóvel. Vou verificar e te retorno com o dia da visita do profissional. Se puder, me mande fotos ou vídeo do local. Obrigado!${ass}`;
+   default:return `Olá, ${nome}! ${ass}`}}
+function abrirZap(id,tipo,mes){const c=S.contratos.find(x=>x.id===id);if(!c)return;mes=mes||mesAtual();tipo=tipo||'lembrete';modal={t:'zap',id,mes,tipo};
+  const q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},t=textoZap(c,tipo,mes);
+  $('#janela').innerHTML=`<header><h2>Mensagem no WhatsApp</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><br><span class="dica">${q.telefone?'WhatsApp: '+esc(q.telefone):'Sem telefone cadastrado: o WhatsApp vai pedir para escolher o contato.'}</span></p>
+  <div class="grade" style="margin-top:12px"><div class="campo"><label for="zpTipo">Tipo de mensagem</label><select id="zpTipo">${TIPOS_ZAP.map(([v,l])=>`<option value="${v}"${v===tipo?' selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="campo"><label for="zpMes">Mês de referência</label><input id="zpMes" type="month" value="${mes}"></div></div>
+  <div class="campo" style="margin-top:12px"><label for="zpTxt">Texto (pode editar antes de enviar)</label><textarea id="zpTxt" class="carta">${esc(t)}</textarea></div>
+  <div class="acoes" style="flex-wrap:wrap"><button data-act="copiarzp">Copiar</button><a class="btn" id="zpLink" style="background:#1f9d55;text-decoration:none" href="${esc(zap(q.telefone,t))}" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
+  ${tipo==='notif'?'<p class="dica">Para ter valor de prova, além do WhatsApp envie a notificação também por e-mail ou carta com AR. Na dúvida, consulte um advogado.</p>':''}`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'})}
+const atualizaZapLink=()=>{const c=S.contratos.find(x=>x.id===modal?.id),q=c&&S.inquilinos.find(x=>x.id===c.inquilino_id)||{},a=$('#zpLink');if(a)a.href=zap(q.telefone,$('#zpTxt').value)};
+async function pagarResto(){
+  const c=S.contratos.find(x=>x.id===modal.id),mes=modal.mes,k=cobranca(c,mes),pg=k.pg;
+  const data=$('#prData').value,v=num($('#prValor').value);
+  if(!data||isNaN(v)||v<=0){toast('Informe data e valor recebido');return}
+  const saldo=r2(pg.saldo-v),hist=[...(pg.historico||[{data:pg.pago_em,valor:pg.valor_pago}]),{data,valor:v}];
+  try{await root.collection('pagamentos').doc(pg.id).update({valor_pago:r2(pg.valor_pago+v),historico:hist,saldo:Math.max(0,saldo),parcial:saldo>0.009,
+      encargos:saldo<0?r2(pg.encargos-saldo):pg.encargos});
+    toast(saldo>0.009?'Parcela registrada':'Dívida quitada');setTimeout(()=>modal&&abrirCobranca(c.id),300)}
+  catch(e){toast('Erro: '+(e.message||e.code))}}
+async function pagar(){
+  const c=S.contratos.find(x=>x.id===modal.id),mes=modal.mes,k=cobranca(c,mes);
+  const data=$('#pgData').value,v=num($('#pgValor').value);
+  if(!data||isNaN(v)||v<=0){toast('Informe data e valor recebido');return}
+  const numero=String(S.pagamentos.reduce((m,p)=>Math.max(m,parseInt(p.numero,10)||0),0)+1).padStart(4,'0');
+  const parcial=v<k.total-0.009,prev=$('#pgPrev')?.value||null;
+  if(parcial&&!await confirmar(`Valor menor que o total. Registrar pagamento parcial? Ficará faltando ${moeda(r2(k.total-v))}.`))return;
+  try{await root.collection('pagamentos').doc(`${c.id}_${mes}`).set({contrato_id:c.id,mes,vencimento:iso(k.venc),itens:k.itens,base:k.base,
+      encargos:parcial?k.enc:r2(Math.max(0,v-k.base)),valor_pago:v,pago_em:data,numero,historico:[{data,valor:v}],
+      parcial,saldo:parcial?r2(k.total-v):0,previsao:parcial?prev:null,registrado_em:new Date().toISOString()});
+    toast(parcial?'Pagamento parcial registrado':'Pagamento registrado');setTimeout(()=>modal&&abrirCobranca(c.id),300)}
+  catch(e){toast('Erro: '+(e.message||e.code))}
+}
+function abrirConfig(){const cf=CONF()||{};modal={t:'config',id:null};
+  $('#janela').innerHTML=`<header><h2>Dados do Pix</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="grade"><div class="campo largo"><label for="cfChave">Chave Pix</label><input id="cfChave" value="${esc(cf.chave)}" placeholder="CPF, e-mail, +55DDDnúmero ou chave aleatória"></div>
+  <div class="campo"><label for="cfNome">Nome do recebedor</label><input id="cfNome" value="${esc(cf.nome||'Luis Henrique da Fonseca')}"></div>
+  <div class="campo"><label for="cfCidade">Cidade</label><input id="cfCidade" value="${esc(cf.cidade)}"></div></div>
+  <p class="dica">Telefone como chave: use +55 e DDD (ex.: +5511999998888). CPF só com números. Nome e cidade também saem no recibo.</p>
+  <div class="acoes"><button data-act="fechar">Cancelar</button><button class="pri" data-act="salvacfg">Salvar</button></div>`;
+  $('#modal').classList.add('on')}
+async function salvarCfg(){const o={chave:$('#cfChave').value.trim(),nome:$('#cfNome').value.trim(),cidade:$('#cfCidade').value.trim()};
+  if(!o.chave||!o.nome||!o.cidade){toast('Preencha chave, nome e cidade');return}
+  try{await root.collection('config').doc('pix').set(o);fechar();toast('Pix configurado')}catch(e){toast('Erro: '+(e.message||e.code))}}
+const copiar=async(sel,ok)=>{try{await navigator.clipboard.writeText($(sel).value);toast(ok)}catch{$(sel).select();toast('Texto selecionado: use Ctrl+C')}};
+
+// ---------- relatórios ----------
+const mesesAno=a=>Array.from({length:12},(_,i)=>`${a}-${String(i+1).padStart(2,'0')}`);
+function dadosAno(ano){
+  const A=String(ano),pm=mesesAno(ano).map(m=>({m,rec:0,rend:0,desp:0,ded:0})),pi={},pq={};
+  const im=id=>pi[id]||(pi[id]={rec:0,desp:0});
+  for(const p of S.pagamentos){const c=S.contratos.find(x=>x.id===p.contrato_id);
+    const rep=(p.itens||[]).filter(x=>!/^Aluguel/.test(x.desc)).reduce((s,x)=>s+x.valor,0),tot=p.base+(p.encargos||0),fr=tot>0?Math.max(0,tot-rep)/tot:1;
+    for(const h of(p.historico||[{data:p.pago_em,valor:p.valor_pago}])){if(!(h.data||'').startsWith(A))continue;
+      const i=+h.data.slice(5,7)-1,rend=r2(h.valor*fr);pm[i].rec+=h.valor;pm[i].rend+=rend;
+      if(c){im(c.imovel_id).rec+=h.valor;(pq[c.inquilino_id]||(pq[c.inquilino_id]={rend:0,n:0})).rend+=rend;pq[c.inquilino_id].n++}}}
+  for(const k of S.contas){const d=k.pago_em||k.vencimento||'';if(k.status!=='pago'||!d.startsWith(A))continue;
+    const i=+d.slice(5,7)-1,v=+k.valor||0;pm[i].desp+=v;if(k.repassar!=='sim')pm[i].ded+=v;im(k.imovel_id).desp+=v}
+  for(const x of S.despesas){if(!(x.data||'').startsWith(A))continue;const i=+x.data.slice(5,7)-1,v=+x.valor||0;pm[i].desp+=v;im(x.imovel_id).desp+=v}
+  pm.forEach(o=>{for(const k of['rec','rend','desp','ded'])o[k]=r2(o[k])});
+  const t=pm.reduce((a,o)=>({rec:a.rec+o.rec,rend:a.rend+o.rend,desp:a.desp+o.desp,ded:a.ded+o.ded}),{rec:0,rend:0,desp:0,ded:0});
+  return{pm,pi,pq,t}}
+function inad(ano){const lim=mesAtual(),h=hoje();let dev=0,ok=0,atr=0,ab=0,dias=0,vab=0;
+  for(const m of mesesAno(ano)){if(m>lim)break;for(const c of contratosDoMes(m)){const k=cobranca(c,m);if(k.venc>h)continue;dev++;
+    if(k.pg&&!k.pg.parcial){const d=Math.round((pd(k.pg.pago_em)-k.venc)/DIA);if(d>0){atr++;dias+=d}else ok++}else{ab++;vab+=k.falta}}}
+  return{dev,ok,atr,ab,vab:r2(vab),taxa:dev?ok/dev*100:100,media:atr?dias/atr:0}}
+const pct1=v=>v.toFixed(1).replace('.',',')+'%';
+function telaRelatorios(){
+  const D=dadosAno(anoRel),I=inad(anoRel),res=r2(D.t.rec-D.t.desp),mx=Math.max(1,...D.pm.map(o=>Math.max(o.rec,o.desp)));
+  const anos=[anoRel-1,anoRel,anoRel+1];
+  const barras=D.pm.map((o,i)=>`<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0">
+    <span class="dica">${MESES[i]}</span><div><div class="barra" style="height:10px;margin:0"><i style="width:${(o.rec/mx*100).toFixed(1)}%"></i></div><div class="barra w" style="height:10px;margin:3px 0 0"><i style="width:${(o.desp/mx*100).toFixed(1)}%"></i></div></div>
+    <span style="font-size:13px;text-align:end">${esc(moeda(o.rec))}<br><span style="color:var(--warn)">${esc(moeda(o.desp))}</span></span></div>`).join('');
+  const ims=S.imoveis.map(i=>{const x=D.pi[i.id]||{rec:0,desp:0},r=r2(x.rec-x.desp),v=+i.valor_imovel||0;
+    return `<tr><td>${esc(i.apelido)}</td><td>${esc(moeda(x.rec))}</td><td>${esc(moeda(x.desp))}</td><td><strong>${esc(moeda(r))}</strong></td><td>${v?esc(pct1(r/v*100)):'—'}</td></tr>`}).join('');
+  const inqs=Object.entries(D.pq).map(([id,x])=>{const q=S.inquilinos.find(y=>y.id===id)||{};return `<tr><td>${esc(q.nome||'?')}</td><td>${esc(q.cpf||'—')}</td><td>${x.n}</td><td><strong>${esc(moeda(x.rend))}</strong></td></tr>`}).join('');
+  const ir=D.pm.map((o,i)=>`<tr><td>${MESES[i]}/${anoRel}</td><td>${esc(moeda(o.rend))}</td><td>${esc(moeda(o.ded))}</td><td><strong>${esc(moeda(r2(Math.max(0,o.rend-o.ded))))}</strong></td></tr>`).join('');
+  const desp=[...S.despesas].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  const tbl='width:100%;border-collapse:collapse';
+  return `<style>.rel td,.rel th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start}.rel th{font-size:13px;color:var(--mut);font-weight:600}</style>
+  <div class="cab"><h2>Relatórios ${anoRel}</h2><div class="chips" style="margin:0">${anos.map(a=>`<button data-act="anorel" data-v="${a}" aria-pressed="${a===anoRel}">${a}</button>`).join('')}</div></div>
+  <div class="stats">
+    <div class="stat"><b>${esc(moeda(D.t.rec))}</b><span>Recebido no ano</span></div>
+    <div class="stat"><b>${esc(moeda(D.t.desp))}</b><span>Despesas no ano</span></div>
+    <div class="stat${res<0?' alerta':''}"><b>${esc(moeda(res))}</b><span>Resultado</span></div>
+    <div class="stat${I.taxa<80?' alerta':''}"><b>${esc(pct1(I.taxa))}</b><span>Aluguéis pagos em dia</span></div>
+  </div>
+  <h3 class="sec">Mês a mês <span class="dica" style="font-weight:400">— <span style="color:var(--teal)">■</span> recebido <span style="color:var(--warn)">■</span> despesas</span></h3>
+  <div class="bloco" style="margin-top:0">${barras}</div>
+  <h3 class="sec">Inadimplência</h3>
+  <div class="conta"><div><span>Aluguéis vencidos no ano</span><b>${I.dev}</b></div><div><span>Pagos em dia</span><b>${I.ok}</b></div><div><span>Pagos com atraso</span><b>${I.atr}</b>${I.atr?`<span>média de ${I.media.toFixed(0)} dias</span>`:''}</div><div><span>Em aberto</span><b style="${I.ab?'color:var(--warn)':''}">${I.ab}</b>${I.ab?`<span>${esc(moeda(I.vab))}</span>`:''}</div></div>
+  <h3 class="sec">Rentabilidade por imóvel</h3>
+  <div class="lista scroll"><table class="rel stack" style="${tbl}"><thead><tr><th>Imóvel</th><th>Recebido</th><th>Despesas</th><th>Resultado</th><th>Rentab. a.a.</th></tr></thead><tbody>${ims||'<tr><td colspan="5" class="vazio">Nenhum imóvel.</td></tr>'}</tbody></table></div>
+  <p class="dica">A rentabilidade aparece quando você informa o valor estimado no cadastro do imóvel.</p>
+  <div class="cab" style="margin-top:28px"><h2>Imposto de Renda ${anoRel}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${dl?'<button data-act="csvir">Baixar planilha (CSV)</button><button class="pri" data-act="pdfir">Baixar PDF</button>':''}</div></div>
+  <p class="dica">Apoio para o carnê-leão e a declaração anual. Rendimento = valor recebido menos o IPTU e o condomínio repassados ao inquilino. Dedução = IPTU e condomínio pagos por você sem repasse. Confira com seu contador antes de declarar.</p>
+  <div class="lista"><table class="rel stack" style="${tbl}"><thead><tr><th>Mês</th><th>Rendimento</th><th>Deduções</th><th>Base</th></tr></thead><tbody>${ir}
+  <tr><td><strong>Total</strong></td><td><strong>${esc(moeda(D.t.rend))}</strong></td><td><strong>${esc(moeda(D.t.ded))}</strong></td><td><strong>${esc(moeda(r2(D.pm.reduce((s,o)=>s+Math.max(0,o.rend-o.ded),0))))}</strong></td></tr></tbody></table></div>
+  <h3 class="sec">Rendimentos por inquilino (pagador)</h3>
+  <div class="lista"><table class="rel stack" style="${tbl}"><thead><tr><th>Inquilino</th><th>CPF</th><th>Pagamentos</th><th>Rendimento</th></tr></thead><tbody>${inqs||'<tr><td colspan="4" class="vazio">Nenhum pagamento no ano.</td></tr>'}</tbody></table></div>
+  <div class="cab" style="margin-top:28px"><h2>Outras despesas</h2><button class="pri" data-act="novo" data-t="despesas">+ Nova despesa</button></div>
+  <div class="lista">${desp.length?desp.map(x=>`<button class="item" data-act="abrir" data-t="despesas" data-id="${esc(x.id)}"><div class="tx"><strong>${esc(x.descricao)} — ${esc(nomeImovel(x.imovel_id))}</strong><small>${esc(x.categoria)} • ${esc(br(x.data))}</small></div><span>${esc(moeda(x.valor))}</span></button>`).join(''):'<p class="vazio">Nenhuma despesa lançada. IPTU e condomínio pagos entram sozinhos, pela aba Cobrança.</p>'}</div>`}
+async function csvIR(){const D=dadosAno(anoRel),f=v=>String(v.toFixed(2)).replace('.',',');
+  const l=['Mês;Recebido;Rendimento aluguel;Deduções (IPTU/condomínio pagos);Base;Despesas totais',
+    ...D.pm.map((o,i)=>`${MESES[i]}/${anoRel};${f(o.rec)};${f(o.rend)};${f(o.ded)};${f(Math.max(0,o.rend-o.ded))};${f(o.desp)}`),
+    `Total;${f(D.t.rec)};${f(D.t.rend)};${f(D.t.ded)};${f(D.pm.reduce((s,o)=>s+Math.max(0,o.rend-o.ded),0))};${f(D.t.desp)}`,'',
+    'Inquilino;CPF;Pagamentos;Rendimento',...Object.entries(D.pq).map(([id,x])=>{const q=S.inquilinos.find(y=>y.id===id)||{};return `${(q.nome||'').replace(/;/g,',')};${q.cpf||''};${x.n};${f(x.rend)}`})];
+  try{await dl.save({filename:`Aluguéis IR ${anoRel}.csv`,data:new Blob(['\ufeff'+l.join('\r\n')],{type:'text/csv'})})}catch{toast('Download cancelado ou bloqueado.')}}
+async function pdfIR(){if(!window.jspdf){toast('Gerador de PDF não carregou.');return}
+  const D=dadosAno(anoRel),cf=CONF()||{},doc=novoPdf();let y=38;
+  doc.setFont('helvetica','bold');doc.setFontSize(17);
+  doc.text(`Rendimentos de aluguel — ${anoRel}`,20,y);y+=7;doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text(`Locador: ${cf.nome||''}`,20,y);y+=12;
+  const row=(c,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.text(c[0],20,y);[c[1],c[2],c[3]].forEach((t,i)=>doc.text(t,110+i*40,y,{align:'right'}));y+=7};
+  row(['Mês','Rendimento','Deduções','Base'],1);doc.setDrawColor(200);doc.line(20,y-5,190,y-5);
+  D.pm.forEach((o,i)=>row([`${MESL[i]}`,moeda(o.rend),moeda(o.ded),moeda(Math.max(0,o.rend-o.ded))]));
+  doc.line(20,y-5,190,y-5);row(['Total',moeda(D.t.rend),moeda(D.t.ded),moeda(r2(D.pm.reduce((s,o)=>s+Math.max(0,o.rend-o.ded),0)))],1);y+=8;
+  doc.setFont('helvetica','bold');doc.text('Por inquilino (pagador)',20,y);y+=8;
+  Object.entries(D.pq).forEach(([id,x])=>{const q=S.inquilinos.find(z=>z.id===id)||{};doc.setFont('helvetica','normal');doc.text(`${q.nome||'?'}${q.cpf?'  •  CPF '+q.cpf:''}`,20,y);doc.text(moeda(x.rend),190,y,{align:'right'});y+=7});
+  y+=8;doc.setFontSize(9);doc.setTextColor(110);doc.text(doc.splitTextToSize('Documento de apoio gerado pelo LHDF Gestão de Aluguéis. Rendimento = valor recebido menos IPTU/condomínio repassados ao inquilino; deduções = IPTU/condomínio pagos pelo locador sem repasse. Confira com seu contador.',170),20,y);
+  timbrar(doc);
+  try{await dl.save({filename:`Aluguéis IR ${anoRel}.pdf`,data:doc.output('blob')})}catch{toast('Download cancelado ou bloqueado.')}}
+
+// ---------- timbre e assinatura ----------
+let LOGO_PNG=null;
+function prepararLogo(){try{const svg=document.querySelector('.logo svg').outerHTML.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace('width="100%" height="100%"','width="256" height="256"');
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(img,0,0,256,256);try{LOGO_PNG=c.toDataURL('image/png')}catch{}};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}catch{}}
+const novoPdf=()=>new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+function timbrar(doc){const n=doc.getNumberOfPages(),L=CONFL()||{},P=CONF()||{},nome=L.nome||P.nome||'',cid=L.foro||P.cidade||'';
+  for(let i=1;i<=n;i++){doc.setPage(i);
+    doc.setFillColor(11,20,51);doc.rect(0,0,210,24,'F');doc.setFillColor(79,193,198);doc.rect(0,24,210,1.2,'F');
+    if(LOGO_PNG)try{doc.addImage(LOGO_PNG,'PNG',12,4.5,15,15)}catch{}
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('LHDF',LOGO_PNG?31:14,12.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(201,208,238);doc.text('Gestão de Aluguéis',LOGO_PNG?31:14,18);
+    if(nome){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);doc.text(nome,198,12,{align:'right'})}
+    if(cid){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(201,208,238);doc.text(cid,198,17,{align:'right'})}
+    doc.setDrawColor(210);doc.line(15,284,195,284);doc.setFontSize(8);doc.setTextColor(120);doc.setFont('helvetica','normal');
+    doc.text('LHDF Gestão de Aluguéis',15,289);doc.text(`Página ${i}/${n}`,195,289,{align:'right'});
+    doc.setTextColor(0,0,0);doc.setDrawColor(0)}}
+const ASS=()=>S.config.find(d=>d.id==='assinatura')||null;
+function abrirAssinatura(){const a=ASS();modal={t:'assinatura',id:null};
+  $('#janela').innerHTML=`<header><h2>Minha assinatura</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  ${a?.img?`<p class="dica" style="margin-top:0">Assinatura atual:</p><img src="${a.img}" alt="Assinatura atual" style="max-width:260px;background:#fff;border-radius:10px;border:1px solid var(--line)">`:''}
+  <p class="dica">Assine com o dedo ou o mouse no quadro branco:</p>
+  <canvas id="sgCv" width="600" height="200" style="width:100%;max-width:600px;background:#fff;border:2px dashed var(--line);border-radius:12px;touch-action:none;cursor:crosshair"></canvas>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:12px;min-height:44px"><input type="checkbox" id="sgCt" ${a?.contratos?'checked':''} style="width:22px;height:22px"> Usar também em contratos, termos e notificações (nos recibos ela sempre entra)</label>
+  <p class="dica">É uma assinatura eletrônica simples: serve bem para recibos. Para contratos e termos, o mais seguro é assinar o PDF no gov.br.</p>
+  <div class="acoes" style="flex-wrap:wrap">${a?'<button class="ghost perigo" data-act="sgdel">Remover assinatura</button>':''}<button data-act="sglimpa">Limpar</button><button class="pri" data-act="sgsalva">Salvar</button></div>`;
+  $('#modal').classList.add('on');
+  const cv=$('#sgCv'),cx=cv.getContext('2d');cx.lineWidth=3.2;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0b1433';let d=false;modal.des=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{d=true;modal.des=true;try{cv.setPointerCapture(e.pointerId)}catch{}const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y)};
+  cv.onpointermove=e=>{if(!d)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};
+  cv.onpointerup=cv.onpointercancel=()=>{d=false}}
+async function salvarAssinatura(){const cv=$('#sgCv'),a=ASS();let img=a?.img||null;
+  if(modal.des){const c=document.createElement('canvas');c.width=420;c.height=140;c.getContext('2d').drawImage(cv,0,0,420,140);img=c.toDataURL('image/png')}
+  if(!img){toast('Desenhe a assinatura no quadro');return}
+  try{await root.collection('config').doc('assinatura').set({img,contratos:$('#sgCt').checked});fechar();toast('Assinatura salva')}catch(e){toast('Erro: '+(e.message||e.code))}}
+const GOVBR='https://www.gov.br/pt-br/servicos/assinatura-eletronica';
+const btnGov=`<a class="btn" style="background:#1351b4;text-decoration:none" href="${GOVBR}" target="_blank" rel="noopener">Assinar no gov.br</a>`;
+const dicaGov='<p class="dica">Para assinar com validade jurídica: baixe o PDF, toque em "Assinar no gov.br" (precisa de conta gov.br prata ou ouro), assine e anexe o PDF assinado nos documentos.</p>';
+
+// ---------- lixeira ----------
+async function aLixeira(col,id,rot){const d=S[col].find(x=>x.id===id);if(!d)return;const{id:_i,...data}=d,lid=col+'__'+id;
+  await root.collection('lixeira').doc(lid).set({col,ref:id,rotulo:rot||'',data,apagado_em:new Date().toISOString()});await root.collection(col).doc(id).delete();
+  toastDesfazer(`"${rot||'Item'}" foi para a lixeira.`,()=>restaurarLixo(lid))}
+async function restaurarLixo(lid){const l=S.lixeira.find(x=>x.id===lid);if(!l){toast('Já não está na lixeira');return}
+  try{await root.collection(l.col).doc(l.ref).set(l.data);await root.collection('lixeira').doc(lid).delete();toast('Restaurado')}catch(e){toast('Erro: '+(e.message||e.code))}}
+async function excluirLixoDef(l){const ids=[];if(l.col==='documentos'&&l.data.asset_id)ids.push(l.data.asset_id);if(l.col==='vistorias')for(const cm of l.data.comodos||[])ids.push(...(cm.fotos||[]));
+  for(const a of ids)await assets?.delete(a).catch(()=>{});await root.collection('lixeira').doc(l.id).delete()}
+let purgou=false;async function purgarLixeira(){if(purgou)return;purgou=true;const lim=Date.now()-30*DIA;for(const l of S.lixeira)if(new Date(l.apagado_em).getTime()<lim)await excluirLixoDef(l).catch(()=>{})}
+const NOME_COL={imoveis:'Imóvel',inquilinos:'Inquilino',contratos:'Contrato',contas:'Conta',despesas:'Despesa',documentos:'Documento',vistorias:'Vistoria',pagamentos:'Pagamento',chamados:'Pedido de manutenção'};
+function abrirLixeira(){modal={t:'lixeira',id:null};const ls=[...S.lixeira].sort((a,b)=>b.apagado_em.localeCompare(a.apagado_em));
+  $('#janela').innerHTML=`<header><h2>Lixeira</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p class="dica" style="margin-top:0">O que você exclui fica aqui por 30 dias e depois é apagado de vez.</p>
+  <div class="lista">${ls.map(l=>{const d=Math.max(0,30-Math.floor((Date.now()-new Date(l.apagado_em))/DIA));return `<div class="item" style="flex-wrap:wrap"><div class="tx"><strong>${esc(l.rotulo||NOME_COL[l.col]||'Item')}</strong><small>${esc(NOME_COL[l.col]||l.col)} • excluído em ${esc(br(l.apagado_em.slice(0,10)))} • some em ${d} dia(s)</small></div><button data-act="lixrest" data-id="${esc(l.id)}">Restaurar</button><button class="ghost perigo" data-act="lixdel" data-id="${esc(l.id)}">Apagar de vez</button></div>`}).join('')||'<p class="vazio">A lixeira está vazia.</p>'}</div>`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'})}
+function abrirMais(){modal={t:'mais',id:null};const b=(a,l,x='')=>`<button class="item" ${a} style="min-height:56px"><div class="tx"><strong>${l}</strong>${x?`<small>${x}</small>`:''}</div></button>`;
+  $('#janela').innerHTML=`<header><h2>Mais</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header><div class="lista">
+  ${b('data-act="irtab" data-v="imoveis"','Imóveis')}${b('data-act="irtab" data-v="inquilinos"','Inquilinos')}${b('data-act="irtab" data-v="relatorios"','Relatórios e IR')}
+  ${b('data-act="colarcod"','Colar código do inquilino','Pagamento ou pedido de manutenção enviado pelo app dele')}${b('data-act="agenda"','Lembretes na agenda','Vencimentos, reajustes, seguro e fim de contrato')}
+  ${b('data-act="lixeira"','Lixeira',S.lixeira.length+' item(ns)')}${b('data-act="locador"','Meus dados (locador)')}${b('data-act="manual"','Manual de instruções')}</div>`;
+  $('#modal').classList.add('on')}
+
+// ---------- código do inquilino ----------
+async function lerCodigoInq(txt){const m=String(txt||'').match(/LHDF-INQ:([jz])([A-Za-z0-9_-]+)/);if(!m)return null;let b=m[2].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+  let u=Uint8Array.from(atob(b),ch=>ch.charCodeAt(0));if(m[1]==='z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  const o=JSON.parse(new TextDecoder().decode(u));return o&&o.app==='LHDF-INQ'?o:null}
+function abrirColarCod(){modal={t:'colarcod',id:null};$('#janela').innerHTML=`<header><h2>Colar código do inquilino</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p class="dica" style="margin-top:0">Quando o inquilino avisa um pagamento ou pede manutenção pelo app dele, a mensagem traz um código que começa com <strong>LHDF-INQ:</strong>. Copie a mensagem inteira do WhatsApp e cole aqui.</p>
+  <div class="campo"><label for="ccTxt">Mensagem do inquilino</label><textarea id="ccTxt" rows="6"></textarea></div><div id="ccRes"></div>
+  <div class="acoes"><button class="pri" data-act="lercod">Ler código</button></div>`;$('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'})}
+async function lerCod(){let o=null;try{o=await lerCodigoInq($('#ccTxt').value)}catch{}if(!o){toast('Não encontrei um código LHDF-INQ válido nessa mensagem.');return}
+  modal.cod=o;const at=S.contratos.filter(c=>c.status==='ativo'),c=S.contratos.find(x=>x.id===o.contrato)||(at.length===1?at[0]:null);
+  const sel=`<div class="campo" style="margin-top:10px"><label for="ccCt">Contrato</label><select id="ccCt">${S.contratos.map(x=>`<option value="${esc(x.id)}"${c&&x.id===c.id?' selected':''}>${esc(nomeImovel(x.imovel_id))} — ${esc(nomeInq(x.inquilino_id))}</option>`).join('')}</select></div>`;
+  $('#ccRes').innerHTML=o.tipo==='pg'?`<div class="bloco"><h3>Pagamento informado pelo inquilino</h3><p style="margin:0">Aluguel de <strong>${esc(mesLongo(o.mes))}</strong> • ${esc(moeda(o.valor))} pago em ${esc(br(o.data))}${o.parcial?' (parcial)':''}</p>${sel}<p class="dica">Confira no seu banco antes de confirmar.</p><div class="acoes"><button class="pri" data-act="aplicacod">Abrir a cobrança para confirmar</button></div></div>`
+    :`<div class="bloco"><h3>Pedido de manutenção</h3><p style="margin:0"><strong>${esc(o.titulo)}</strong>${o.desc?'<br>'+esc(o.desc):''}<br><span class="dica">Desde ${esc(br(o.data))}</span></p>${sel}<div class="acoes"><button class="pri" data-act="aplicacod">Registrar pedido</button></div></div>`}
+async function aplicarCod(){const o=modal.cod,cid=$('#ccCt').value;if(!o||!cid)return;
+  if(o.tipo==='pg'){mesSel=o.mes;abrirCobranca(cid);setTimeout(()=>{if($('#pgData')){$('#pgData').value=o.data;$('#pgValor').value=decBr(o.valor);toast('Dados do inquilino preenchidos. Confira e toque em "Marcar como pago".')}},50)}
+  else{try{await root.collection('chamados').doc().set({contrato_id:cid,titulo:o.titulo||'',desc:o.desc||'',data:o.data||iso(hoje()),status:'aberto',origem:'inquilino',recebido_em:new Date().toISOString()});fechar();toast('Pedido de manutenção registrado')}catch(e){toast('Erro: '+(e.message||e.code))}}}
+function abrirChamadoL(cid,id){const x=id?S.chamados.find(y=>y.id===id):null;modal={t:'chamadoL',id:cid,cham:id||null};
+  $('#janela').innerHTML=`<header><h2>Pedido de manutenção</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(S.contratos.find(c=>c.id===cid)?.imovel_id))}</strong>${x?.origem==='inquilino'?' <span class="tag">enviado pelo inquilino</span>':''}</p>
+  <div class="grade" style="margin-top:12px"><div class="campo"><label for="chTit">Problema</label><input id="chTit" value="${esc(x?.titulo||'')}"></div><div class="campo"><label for="chData">Desde</label><input id="chData" type="date" value="${esc(x?.data||iso(hoje()))}"></div>
+  <div class="campo largo"><label for="chDesc">Detalhes</label><textarea id="chDesc" rows="3">${esc(x?.desc||'')}</textarea></div>
+  <div class="campo"><label for="chSt">Situação</label><select id="chSt"><option value="aberto">Em aberto</option><option value="agendado"${x?.status==='agendado'?' selected':''}>Visita agendada</option><option value="resolvido"${x?.status==='resolvido'?' selected':''}>Resolvido</option></select></div>
+  <div class="campo"><label for="chCusto">Custo (R$), se houver</label><input id="chCusto" inputmode="decimal" value="${esc(decBr(x?.custo))}"></div><div class="campo largo"><label for="chNota">Anotação</label><input id="chNota" value="${esc(x?.nota||'')}"></div></div>
+  <div class="acoes">${x?'<button class="ghost perigo" data-act="chdel">Excluir</button>':''}<button class="pri" data-act="chsalva">Salvar</button></div>`;$('#modal').classList.add('on')}
+async function salvarChamadoL(){const cid=modal.id,id=modal.cham,c0=num($('#chCusto').value);if(!$('#chTit').value.trim()){toast('Descreva o problema');return}
+  const o={...(S.chamados.find(y=>y.id===id)||{origem:'locador'}),contrato_id:cid,titulo:$('#chTit').value.trim(),data:$('#chData').value,desc:$('#chDesc').value.trim(),status:$('#chSt').value,custo:isNaN(c0)?null:c0,nota:$('#chNota').value.trim()};delete o.id;
+  try{await root.collection('chamados').doc(id||undefined).set(o);abrirForm('contratos',cid);toast('Pedido salvo')}catch(e){toast('Erro: '+(e.message||e.code))}}
+// ---------- lembretes na agenda (.ics) ----------
+async function exportarAgenda(){if(!dl){toast('Download indisponível aqui.');return}const ev=[],dt=d=>iso(d).replace(/-/g,''),esc2=t=>String(t).replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const add=(uid,d,tit,desc,rr)=>ev.push(['BEGIN:VEVENT',`UID:${uid}@lhdf-alugueis`,`DTSTAMP:${dt(hoje())}T120000Z`,`DTSTART;VALUE=DATE:${dt(d)}`,`DTEND;VALUE=DATE:${dt(new Date(d.getTime()+DIA))}`,`SUMMARY:${esc2(tit)}`,desc?`DESCRIPTION:${esc2(desc)}`:'',rr?`RRULE:${rr}`:'','BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${esc2(tit)}`,'END:VALARM','END:VEVENT'].filter(Boolean).join('\r\n'));
+  for(const c of S.contratos.filter(x=>x.status==='ativo')){const nm=`${nomeImovel(c.imovel_id)} — ${nomeInq(c.inquilino_id)}`,ini=pd(c.data_inicio);
+    let v=vencDe(c,mesAtual());if(v<hoje())v=vencDe(c,mesMais(mesAtual(),1));
+    add('venc-'+c.id,v,`Aluguel vence: ${nm}`,`${moeda(c.valor_aluguel)} • abrir LHDF Gestão de Aluguéis › Cobrança`,`FREQ=MONTHLY;BYMONTHDAY=${Math.min(28,+c.dia_vencimento||1)}`);
+    const r=reajInfo(c);if(r)add('reaj-'+c.id,r.A,`Reajuste do aluguel: ${nm}`,`Índice ${r.ind}`);
+    if(ini&&!c.indeterminado){const f=somaMeses(ini,+c.prazo_meses||0);if(f>=hoje()){add('fim-'+c.id,f,`Fim do contrato: ${nm}`,'Renovar ou encerrar');const a=new Date(f.getTime()-60*DIA);if(a>=hoje())add('fim60-'+c.id,a,`Faltam 60 dias para o fim do contrato: ${nm}`,'')}}
+    if(c.seguro_vencimento&&pd(c.seguro_vencimento)>=hoje())add('seg-'+c.id,pd(c.seguro_vencimento),`Vence o seguro incêndio: ${nm}`,c.seguro_seguradora||'')}
+  for(const k of S.contas.filter(x=>x.status!=='pago'&&x.vencimento&&pd(x.vencimento)>=hoje()))add('conta-'+k.id,pd(k.vencimento),`${k.tipo} vence: ${nomeImovel(k.imovel_id)}`,moeda(k.valor));
+  if(!ev.length){toast('Nenhum compromisso futuro para exportar.');return}
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LHDF//Gestao de Alugueis//PT','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+  try{await dl.save({filename:`Lembretes LHDF Alugueis ${iso(hoje())}.ics`,data:new Blob([ics],{type:'text/calendar'})});
+    modal={t:'agenda',id:null};$('#janela').innerHTML=`<header><h2>Lembretes na agenda</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+    <p style="margin-top:0">Baixei um arquivo com <strong>${ev.length} lembrete(s)</strong>: vencimentos mensais, reajustes, fim de contrato, seguro, IPTU e condomínio, com aviso 1 dia antes.</p>
+    <ul><li><strong>Google Agenda (PC):</strong> calendar.google.com › Configurações › Importar e exportar › Importar.</li><li><strong>iPhone/Mac:</strong> abra o arquivo e toque em "Adicionar tudo".</li><li><strong>Outlook:</strong> Arquivo › Abrir e exportar › Importar.</li></ul>
+    <p class="dica">Ao renovar, reajustar ou cadastrar novos contratos, gere de novo. Os lembretes repetidos são atualizados, não duplicados, na maioria das agendas.</p>`;$('#modal').classList.add('on')}
+  catch{toast('Download cancelado ou bloqueado.')}}
+
+// ---------- dossiê em PDF ----------
+function carregarScript(src){return new Promise((ok,err)=>{if([...document.scripts].some(x=>x.src===src))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=err;document.head.appendChild(e)})}
+async function anexoBytes(d){const r=await fetch('/_blob/'+encodeURIComponent(d.asset_id));if(!r.ok)throw new Error('arquivo indisponível');
+  const tipo=(d.tipo||r.headers.get('content-type')||'').toLowerCase(),buf=new Uint8Array(await r.arrayBuffer());
+  if(tipo.includes('pdf'))return{k:'pdf',buf};if(tipo.includes('png'))return{k:'png',buf};if(tipo.includes('jpeg')||tipo.includes('jpg'))return{k:'jpg',buf};
+  if(tipo.startsWith('image/')){const url=URL.createObjectURL(new Blob([buf],{type:tipo}));try{const img=await new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=url});
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);
+    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));return{k:'jpg',buf:new Uint8Array(await b.arrayBuffer())}}finally{URL.revokeObjectURL(url)}}
+  throw new Error('formato não suportado')}
+function docsDoContrato(c){return S.documentos.filter(d=>d.asset_id&&((d.entidade==='contrato'&&d.entidade_id===c.id)||(d.entidade==='imovel'&&d.entidade_id===c.imovel_id)||(d.entidade==='inquilino'&&d.entidade_id===c.inquilino_id)||(d.entidade==='conta'&&S.contas.some(k=>k.id===d.entidade_id&&k.imovel_id===c.imovel_id))))
+  .sort((a,b)=>(a.entidade+a.categoria+(a.criado_em||'')).localeCompare(b.entidade+b.categoria+(b.criado_em||'')))}
+function resumoContrato(doc,c,st,inicio){
+  let y=inicio?38:(doc.addPage(),38);const W=170;
+  const br_=()=>{if(y>268){doc.addPage();y=38}};
+  const h=(t,sz=13)=>{y+=y>40?4:0;br_();doc.setFont('helvetica','bold');doc.setFontSize(sz);doc.setTextColor(11,20,51);doc.text(t,20,y);doc.setTextColor(0,0,0);y+=sz>13?9:7};
+  const kv=(l,v)=>{if(v==null||v==='')return;doc.setFontSize(10);const ls=doc.splitTextToSize(String(v),W-48);br_();doc.setFont('helvetica','bold');doc.text(l,20,y);doc.setFont('helvetica','normal');doc.text(ls,68,y);y+=5*ls.length};
+  const row=(cols,xs,bold)=>{br_();doc.setFontSize(9);doc.setFont('helvetica',bold?'bold':'normal');cols.forEach((t,i)=>doc.text(String(t??''),xs[i],y,i>=xs.length-2&&!bold&&xs.al?.[i]?{align:'right'}:undefined));y+=5};
+  const im=S.imoveis.find(x=>x.id===c.imovel_id)||{},q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},e=estadia(c),fim=c.data_inicio?somaMeses(pd(c.data_inicio),+c.prazo_meses||0):null;
+  h('DOSSIÊ DO CONTRATO DE LOCAÇÃO',16);doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(`${im.apelido||''} — ${q.nome||''} • gerado em ${br(iso(hoje()))}`,20,y);y+=4;
+  h('Imóvel');kv('Nome',im.apelido);kv('Endereço',[im.endereco,im.cidade].filter(Boolean).join(' – '));kv('Tipo',im.tipo);kv('Inscrição IPTU',im.iptu_inscricao);
+  h('Inquilino');kv('Nome',q.nome);kv('Qualificação',q.qualificacao);kv('CPF',q.cpf);kv('RG',q.rg);kv('Telefone',q.telefone);kv('E-mail',q.email);
+  if(q.conjuge_nome)kv('Cônjuge / 2º',`${q.conjuge_nome}${q.conjuge_cpf?' – CPF '+q.conjuge_cpf:''}${q.conjuge_rg?' – RG '+q.conjuge_rg:''}`);
+  kv('Garantia',[{fiador:'Fiador',caucao:'Caução',seguro:'Seguro-fiança',titulo:'Título de capitalização',nenhuma:'Sem garantia'}[q.garantia_tipo],q.garantia_detalhe].filter(Boolean).join(' – '));
+  h('Contrato');kv('Situação',c.status==='ativo'?(c.indeterminado?'Ativo (prazo indeterminado)':'Ativo'):'Encerrado');kv('Início',br(c.data_inicio));kv('Prazo',c.prazo_meses?c.prazo_meses+' meses (até '+br(fim&&iso(fim))+')':'');
+  kv('Aluguel atual',moeda(c.valor_aluguel));kv('Vencimento','todo dia '+(c.dia_vencimento??'-'));kv('Índice',c.indice);
+  kv('Atraso',`multa ${decBr(c.multa_percent??10)}% • honorários ${decBr(c.honorarios_percent??10)}% após 5 dias • juros ${decBr(c.juros_mes_percent??1)}% a.m. após 30 dias`);
+  kv('Caução',c.caucao_valor?moeda(c.caucao_valor):'');kv('Moradores',c.moradores);
+  if(c.seguro_vencimento||c.seguro_seguradora)kv('Seguro incêndio',[c.seguro_seguradora,c.seguro_apolice&&'apólice '+c.seguro_apolice,c.seguro_vencimento&&'vence '+br(c.seguro_vencimento),c.seguro_valor&&moeda(c.seguro_valor)].filter(Boolean).join(' • '));
+  [[c.fiador1_nome,c.fiador1_cpf,c.fiador1_rg],[c.fiador2_nome,c.fiador2_cpf,c.fiador2_rg]].filter(f=>f[0]).forEach((f,i)=>kv(`Fiador ${i+1}`,`${f[0]}${f[1]?' – CPF '+f[1]:''}${f[2]?' – RG '+f[2]:''}`));
+  if(c.fiador_endereco)kv('End. fiadores',c.fiador_endereco);if(e)kv('Tempo de estadia',`${e.dec} • ${e.txt}`);
+  if(c.acerto){h('Encerramento');kv('Entrega das chaves',br(c.data_saida));kv('Aviso',c.acerto.aviso?br(c.acerto.aviso):'—');
+    kv('Saldo do acerto',`${moeda(Math.abs(c.acerto.saldo))} ${c.acerto.saldo>=0?'a receber do inquilino':'a devolver ao inquilino'}`)}
+  const rjs=S.reajustes.filter(r=>r.contrato_id===c.id).sort((a,b)=>a.aniversario.localeCompare(b.aniversario));
+  if(rjs.length){h('Reajustes');row(['Data','Índice','Percentual','Antes','Depois'],[20,50,85,120,155],1);rjs.forEach(r=>row([br(r.aniversario),r.indice+(r.fonte==='calculadora'?' (BCB)':''),pctBr(r.percentual),moeda(r.valor_antes),moeda(r.valor_depois)],[20,50,85,120,155]))}
+  const pgs=S.pagamentos.filter(p=>p.contrato_id===c.id).sort((a,b)=>a.mes.localeCompare(b.mes));
+  h('Pagamentos');if(!pgs.length){doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text('Nenhum pagamento registrado.',20,y);y+=6}
+  else{row(['Mês','Vencimento','Pago em','Valor pago','Recibo','Situação'],[20,45,75,105,140,160],1);
+    pgs.forEach(p=>row([mesBr(p.mes),br(p.vencimento),br(p.pago_em),moeda(p.valor_pago),p.numero||'',p.parcial?'Parcial ('+moeda(p.saldo)+')':'Pago'],[20,45,75,105,140,160]));
+    doc.setFontSize(10);doc.setFont('helvetica','bold');br_();doc.text(`Total recebido: ${moeda(pgs.reduce((s_,p)=>s_+(p.valor_pago||0),0))}`,20,y+1);y+=7}
+  const cts=S.contas.filter(k=>k.imovel_id===c.imovel_id).sort((a,b)=>(a.vencimento||'').localeCompare(b.vencimento||''));
+  if(cts.length){h('IPTU e condomínio');row(['Tipo','Referência','Vencimento','Valor','Situação'],[20,55,100,130,160],1);cts.forEach(k=>row([k.tipo,k.referencia||'',br(k.vencimento),moeda(k.valor),k.status==='pago'?'Pago':'Em aberto'],[20,55,100,130,160]))}
+  const vts=S.vistorias.filter(v=>v.contrato_id===c.id).sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+  if(vts.length){h('Vistorias');vts.forEach(v=>{const p=(v.comodos||[]).reduce((n,cm)=>n+cm.itens.filter(i=>i.e==='ruim'||i.e==='regular').length,0);kv(`${TIPO_VS[v.tipo]||v.tipo}`,`${br(v.data)} • ${(v.comodos||[]).length} cômodos • ${p} item(ns) regular/ruim${v.responsavel?' • '+v.responsavel:''}`)})}
+  h('Documentos anexados');if(!st.length){doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text('Nenhum documento anexado.',20,y);y+=6}
+  else{row(['Documento','Categoria','Origem','No dossiê'],[20,100,135,165],1);
+    st.forEach(({d,ok,err})=>row([doc.splitTextToSize(d.nome||'',76)[0],d.categoria||'',{contrato:'Contrato',imovel:'Imóvel',inquilino:'Inquilino',conta:'Conta'}[d.entidade]||'',ok?'Incluído':'Não ('+(err||'erro')+')'],[20,100,135,165]))}}
+async function exportarDossie(ids,nome){
+  if(!dl){toast('Download indisponível aqui.');return}if(!window.jspdf){toast('Gerador de PDF não carregou.');return}
+  if(!ids.length){toast('Nenhum contrato para exportar.');return}
+  try{status('Montando o dossiê…');await carregarScript(new URL('pdf-lib.min.js',location.href).href);
+    const{PDFDocument,StandardFonts,rgb}=window.PDFLib,doc=novoPdf(),partes=[];let i=0;
+    for(const id of ids){const c=S.contratos.find(x=>x.id===id);if(!c)continue;const st=[];
+      for(const d of docsDoContrato(c)){status(`Montando o dossiê… anexo ${++i}`);try{st.push({d,ok:true,a:await anexoBytes(d)})}catch(e){st.push({d,ok:false,err:e.message||'erro'})}}
+      const ini=partes.length===0?1:doc.getNumberOfPages()+1;resumoContrato(doc,c,st,partes.length===0);partes.push({c,st,ini})}
+    timbrar(doc);
+    const out=await PDFDocument.create(),res=await PDFDocument.load(doc.output('arraybuffer')),font=await out.embedFont(StandardFonts.HelveticaBold);
+    const pags=res.getPageCount(),fimDe=k=>k+1<partes.length?partes[k+1].ini-1:pags;
+    for(let k=0;k<partes.length;k++){const{st,ini}=partes[k];
+      const idx=[...Array(fimDe(k)-ini+1).keys()].map(n=>ini-1+n);(await out.copyPages(res,idx)).forEach(p=>out.addPage(p));
+      for(const x of st){if(!x.ok)continue;const{d,a}=x;
+        try{if(a.k==='pdf'){const src=await PDFDocument.load(a.buf,{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p))}
+          else{const img=a.k==='png'?await out.embedPng(a.buf):await out.embedJpg(a.buf),pg=out.addPage([595.28,841.89]),mx=515,my=730,sc=Math.min(mx/img.width,my/img.height,1);
+            pg.drawRectangle({x:0,y:841.89-40,width:595.28,height:40,color:rgb(11/255,20/255,51/255)});
+            pg.drawText((d.nome||'Documento').slice(0,80),{x:40,y:841.89-26,size:12,font,color:rgb(1,1,1)});
+            pg.drawImage(img,{x:(595.28-img.width*sc)/2,y:841.89-60-img.height*sc,width:img.width*sc,height:img.height*sc})}}
+        catch(e){x.ok=false;x.err='arquivo protegido ou corrompido'}}}
+    const bytes=await out.save();status('Salvo na sua conta • sincroniza no PC e no celular');
+    await dl.save({filename:nome,data:new Blob([bytes],{type:'application/pdf'})});
+    const fal=partes.reduce((n,p)=>n+p.st.filter(x=>!x.ok).length,0);toast(fal?`Dossiê pronto. ${fal} anexo(s) não puderam ser incluídos.`:'Dossiê pronto.')}
+  catch(e){status('Salvo na sua conta • sincroniza no PC e no celular');toast('Não foi possível gerar o dossiê: '+(e.message||e.code||'erro'))}}
+
+// ---------- vistorias ----------
+const TIPO_VS={entrada:'Vistoria de entrada',saida:'Vistoria de saída',periodica:'Vistoria periódica'};
+const EST=[['','—'],['bom','Bom'],['regular','Regular'],['ruim','Ruim'],['na','Não se aplica']],RANK={bom:0,regular:1,ruim:2};
+const ITENS_VS=['Paredes e pintura','Teto','Piso','Portas e fechaduras','Janelas e vidros','Tomadas e interruptores','Iluminação','Torneiras, pias e ralos','Outros'];
+const COMODOS_VS=['Sala','Cozinha','Quarto 1','Quarto 2','Banheiro','Área de serviço','Área externa / garagem'];
+const novoComodo=n=>({nome:n,itens:ITENS_VS.map(i=>({n:i,e:'',o:''})),fotos:[]});
+function vsEntrada(cid){return S.vistorias.filter(v=>v.contrato_id===cid&&v.tipo==='entrada').sort((a,b)=>(b.data||'').localeCompare(a.data||''))[0]||null}
+function divergencias(v){const en=v.tipo==='saida'&&vsEntrada(v.contrato_id);if(!en)return null;const out=[];
+  for(const c of v.comodos)for(const i of c.itens){const ce=en.comodos.find(x=>x.nome===c.nome),ie=ce?.itens.find(x=>x.n===i.n);
+    if(ie&&i.e in RANK&&ie.e in RANK&&RANK[i.e]>RANK[ie.e])out.push({c:c.nome,n:i.n,de:ie.e,para:i.e,o:i.o})}
+  return out}
+function abrirVistoria(cid,vid,rest){const c=S.contratos.find(x=>x.id===cid);if(!c)return;
+  let vs=rest||null;if(!vs&&vid){const v=S.vistorias.find(x=>x.id===vid);if(!v)return;vs=JSON.parse(JSON.stringify(v))}
+  modal={t:'vistoria',id:cid,vs};renderVistoria(true)}
+function novaVistoria(cid,tipo){const en=vsEntrada(cid);
+  const comodos=tipo!=='entrada'&&en?en.comodos.map(cm=>({nome:cm.nome,itens:cm.itens.map(i=>({n:i.n,e:'',o:''})),fotos:[]})):COMODOS_VS.map(novoComodo);
+  abrirVistoria(cid,null,{contrato_id:cid,tipo,data:iso(hoje()),responsavel:CONFL()?.nome||'',obs:'',comodos})}
+function renderVistoria(topo){const v=modal.vs,c=S.contratos.find(x=>x.id===modal.id),sc=$('#modal').scrollTop,dv=divergencias(v);
+  $('#janela').innerHTML=`<header><h2>${esc(TIPO_VS[v.tipo]||'Vistoria')}</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong></p>
+  <div class="grade" style="margin-top:12px"><div class="campo"><label for="vsTipo">Tipo</label><select id="vsTipo">${Object.entries(TIPO_VS).map(([k,l])=>`<option value="${k}"${k===v.tipo?' selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="campo"><label for="vsData">Data</label><input id="vsData" type="date" value="${esc(v.data)}"></div><div class="campo"><label for="vsResp">Responsável</label><input id="vsResp" value="${esc(v.responsavel)}"></div></div>
+  ${v.comodos.map((cm,ci)=>`<div class="bloco"><div class="dh"><input data-vc="${ci}" value="${esc(cm.nome)}" aria-label="Nome do cômodo" style="font:700 18px 'Red Hat Display';border:0;border-bottom:1px solid var(--line);background:transparent;min-height:40px;flex:1;min-width:160px"><button class="ghost perigo" data-act="vsdelc" data-i="${ci}">Remover cômodo</button></div>
+    <div style="display:grid;gap:6px;margin-top:8px">${cm.itens.map((it,ii)=>`<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1.5fr);gap:6px;align-items:center"><span style="font-size:14px">${esc(it.n)}</span>
+      <select data-vi="${ci}.${ii}" aria-label="Estado de ${esc(it.n)}" style="min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);${it.e==='ruim'?'color:var(--warn);font-weight:700':''}">${EST.map(([k,l])=>`<option value="${k}"${k===it.e?' selected':''}>${l}</option>`).join('')}</select>
+      <input data-vo="${ci}.${ii}" value="${esc(it.o)}" placeholder="Observação" aria-label="Observação de ${esc(it.n)}" style="min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:15px"></div>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">${(cm.fotos||[]).map((f,fi)=>`<span style="position:relative"><a href="/_blob/${encodeURIComponent(f)}" target="_blank" rel="noopener"><img src="/_blob/${encodeURIComponent(f)}" alt="Foto ${fi+1} de ${esc(cm.nome)}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"></a><button class="ghost" data-act="vsdelf" data-i="${ci}.${fi}" aria-label="Remover foto" style="position:absolute;top:-6px;right:-6px;min-height:28px;padding:0 8px;background:var(--card);border-radius:99px">✕</button></span>`).join('')}
+    ${assets?`<label class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">+ Fotos<input type="file" data-vf="${ci}" accept="image/*" multiple hidden></label>`:''}</div></div>`).join('')}
+  <div class="bloco"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="vsNovo" placeholder="Nome do novo cômodo (ex.: Quarto 3, Varanda)" style="flex:1;min-width:200px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px"><button data-act="vsaddc">Adicionar cômodo</button></div>
+  <div class="campo" style="margin-top:12px"><label for="vsObs">Observações gerais (medidores, chaves entregues, etc.)</label><textarea id="vsObs" rows="3">${esc(v.obs)}</textarea></div></div>
+  ${v.tipo==='saida'?(dv==null?'<p class="dica">Não há vistoria de entrada deste contrato para comparar.</p>':`<div class="bloco" style="border-color:${dv.length?'var(--warn)':'var(--teal)'}"><h3>Comparação com a entrada</h3>${dv.length?'<ul style="margin:0;padding-inline-start:20px">'+dv.map(d=>`<li>${esc(d.c)} — ${esc(d.n)}: ${esc(EST.find(e=>e[0]===d.de)[1])} → <strong style="color:var(--warn)">${esc(EST.find(e=>e[0]===d.para)[1])}</strong>${d.o?' ('+esc(d.o)+')':''}</li>`).join('')+'</ul><p class="dica">Use estes itens para calcular os reparos no "Encerrar contrato".</p>':'<p class="dica" style="margin:0">Nenhum item piorou em relação à entrada.</p>'}</div>`):''}
+  <div class="acoes" style="flex-wrap:wrap">${v.id?'<button class="ghost perigo" data-act="vsdel">Excluir vistoria</button>':''}${dl?'<button data-act="vspdf">Baixar laudo em PDF</button>':''}<button class="pri" data-act="vssalva">Salvar vistoria</button></div>`;
+  $('#modal').classList.add('on');if(topo)$('#janela').scrollIntoView({block:'start'});else $('#modal').scrollTop=sc}
+async function salvarVistoria(){const v=modal.vs;if(!v.data){toast('Informe a data');return}
+  try{const ref=v.id?root.collection('vistorias').doc(v.id):root.collection('vistorias').doc();const{id,...d}=v;d.atualizado_em=new Date().toISOString();
+    await ref.set(d);v.id=ref.id;toast('Vistoria salva');renderVistoria()}catch(e){toast('Erro ao salvar: '+(e.message||e.code))}}
+async function fotosVistoria(ci,files){const v=modal.vs;toast(`Enviando ${files.length} foto(s)…`);let ok=0;
+  for(const f of files){try{const up=await assets.upload(f);(v.comodos[ci].fotos||(v.comodos[ci].fotos=[])).push(up.id);ok++}catch(e){toast('Erro numa foto: '+(e.message||e.code))}}
+  renderVistoria();toast(`${ok} foto(s) adicionada(s). Lembre de salvar a vistoria.`)}
+async function fotoData(id){const r=await fetch('/_blob/'+encodeURIComponent(id));if(!r.ok)throw new Error('foto indisponível');const b=await r.blob(),url=URL.createObjectURL(b);
+  try{const img=await new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=url});const k=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return{u:c.toDataURL('image/jpeg',.8),w:c.width,h:c.height}}finally{URL.revokeObjectURL(url)}}
+async function laudoPdf(){if(!window.jspdf){toast('Gerador de PDF não carregou.');return}const v=modal.vs,c=S.contratos.find(x=>x.id===modal.id),q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},im=S.imoveis.find(x=>x.id===c.imovel_id)||{},L=CONFL()||{};
+  toast('Montando o laudo…');const doc=novoPdf();let y=38;const nb=(h=8)=>{if(y+h>272){doc.addPage();y=38}};
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(`LAUDO DE ${(TIPO_VS[v.tipo]||'VISTORIA').toUpperCase()}`,105,y,{align:'center'});y+=9;
+  doc.setFontSize(10);doc.setFont('helvetica','normal');[`Imóvel: ${im.apelido||''}${im.endereco?' – '+im.endereco:''}${im.cidade?' – '+im.cidade:''}`,`Locador: ${L.nome||''}   •   Locatário: ${q.nome||''}`,`Data: ${br(v.data)}${v.responsavel?'   •   Responsável: '+v.responsavel:''}`].forEach(t=>{doc.text(doc.splitTextToSize(t,170),20,y);y+=5.5});y+=3;
+  for(const cm of v.comodos){nb(20);doc.setFillColor(238,240,248);doc.rect(18,y-5,174,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.text(cm.nome,20,y);y+=8;doc.setFontSize(9.5);
+    for(const it of cm.itens){if(!it.e&&!it.o)continue;const ls=doc.splitTextToSize(it.o||'',82);nb(5*Math.max(1,ls.length));doc.setFont('helvetica','normal');doc.text(it.n,20,y);
+      doc.setFont('helvetica','bold');if(it.e==='ruim')doc.setTextColor(200,50,30);doc.text(EST.find(e=>e[0]===it.e)?.[1]||'—',82,y);doc.setTextColor(0,0,0);doc.setFont('helvetica','normal');doc.text(ls,108,y);y+=5*Math.max(1,ls.length)}
+    if(cm.itens.every(it=>!it.e&&!it.o)){doc.setFont('helvetica','italic');doc.text('Sem itens avaliados.',20,y);y+=5}
+    let x=20,rowH=0;for(const f of cm.fotos||[]){try{const d=await fotoData(f),w=82,h=Math.min(62,w*d.h/d.w),ww=h*d.w/d.h;if(x+ww>192){x=20;y+=rowH+4;rowH=0}nb(h+2);doc.addImage(d.u,'JPEG',x,y,ww,h);x+=ww+6;rowH=Math.max(rowH,h)}catch{}}
+    if(rowH)y+=rowH+4;y+=3}
+  const dv=divergencias(v);if(dv){nb(14);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.text('Comparação com a vistoria de entrada',20,y);y+=7;doc.setFontSize(9.5);doc.setFont('helvetica','normal');
+    if(!dv.length){doc.text('Nenhum item piorou em relação à entrada.',20,y);y+=6}else dv.forEach(d=>{const t=doc.splitTextToSize(`• ${d.c} — ${d.n}: ${EST.find(e=>e[0]===d.de)[1]} → ${EST.find(e=>e[0]===d.para)[1]}${d.o?' ('+d.o+')':''}`,170);nb(5*t.length);doc.text(t,20,y);y+=5*t.length})}
+  if(v.obs){nb(14);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Observações gerais',20,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(9.5);const t=doc.splitTextToSize(v.obs,170);nb(5*t.length);doc.text(t,20,y);y+=5*t.length+2}
+  nb(50);doc.setFontSize(9.5);const dec=doc.splitTextToSize('As partes declaram que acompanharam ou conferiram esta vistoria e concordam com o estado do imóvel aqui descrito, inclusive pelas fotos.',170);doc.text(dec,20,y);y+=dec.length*5+22;
+  const as=ASS();if(as?.img&&as.contratos)try{doc.addImage(as.img,'PNG',26,y-17,45,15)}catch{}
+  doc.line(20,y,95,y);doc.line(115,y,190,y);y+=5;doc.text((L.nome||'LOCADOR').toUpperCase(),20,y);doc.text((q.nome||'LOCATÁRIO').toUpperCase(),115,y);
+  timbrar(doc);try{await dl.save({filename:`Laudo ${TIPO_VS[v.tipo]||'vistoria'} ${semAc(q.nome)} ${v.data}.pdf`,data:doc.output('blob')});toast('Laudo pronto')}catch{toast('Download cancelado ou bloqueado.')}}
+
+// ---------- pacote para o app do inquilino ----------
+async function pacoteLink(o,base){let u=new TextEncoder().encode(JSON.stringify(o)),tag='j';
+  try{if(window.CompressionStream){u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());tag='z'}}catch{}
+  let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode(...u.subarray(i,i+8192));
+  base=base.trim().replace(/#.*$/,'');if(!/\.html?$/.test(base)&&!base.endsWith('/'))base+='/';
+  return base+'#p='+tag+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const pacoteEnviar={};
+async function enviarPacote(id){const c=S.contratos.find(x=>x.id===id);if(!c)return;const L=CONFL()||{},P=CONF()||{},q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},im=S.imoveis.find(x=>x.id===c.imovel_id)||{};
+  const K=['data_inicio','prazo_meses','valor_aluguel','dia_vencimento','indice','multa_percent','honorarios_percent','juros_mes_percent','caucao_valor','seguro_seguradora','seguro_vencimento','cobrar_desde','data_saida','status'],ct={};K.forEach(k=>ct[k]=c[k]??null);
+  const o={app:'LHDF-pacote-inquilino',versao:1,gerado_em:new Date().toISOString(),locador:{nome:L.nome||P.nome||'',cpf:L.cpf||'',telefone:L.telefone||'',pix_chave:P.chave||'',pix_nome:P.nome||'',pix_cidade:P.cidade||''},
+    imovel:{apelido:im.apelido||'',endereco:im.endereco||'',cidade:im.cidade||''},inquilino:{nome:q.nome||''},contrato:{id:c.id,...ct},
+    reajustes:S.reajustes.filter(r=>r.contrato_id===id).map(r=>({aniversario:r.aniversario,indice:r.indice,percentual:r.percentual,valor_antes:r.valor_antes,valor_depois:r.valor_depois})),
+    pagamentos:S.pagamentos.filter(p=>p.contrato_id===id).map(p=>({mes:p.mes,vencimento:p.vencimento,valor_pago:p.valor_pago,pago_em:p.pago_em,numero:p.numero,parcial:!!p.parcial,saldo:p.saldo||0}))};
+  const nome=`Pacote LHDF ${semAc(q.nome)||'inquilino'} ${iso(hoje())}.json`,link=L.app_inquilino?await pacoteLink(o,L.app_inquilino):'';pacoteEnviar.o=o;pacoteEnviar.nome=nome;
+  const txt=link?`Olá, ${(q.nome||'').split(' ')[0]}! Para organizar o aluguel, uso o app LHDF Inquilino: grátis, funciona no celular e seus dados ficam só no seu aparelho.\n\nToque no link abaixo e os dados do nosso contrato (vencimentos, Pix e pagamentos) já entram sozinhos:\n${link}\n\nDepois, adicione o app à tela inicial do celular.`
+    :`Olá, ${(q.nome||'').split(' ')[0]}! Vou te mandar o arquivo do nosso contrato para o app LHDF Inquilino.`;
+  modal={t:'pacote',id};$('#janela').innerHTML=`<header><h2>Pacote para o inquilino</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  ${link?'<p style="margin-top:0">A mensagem abaixo já tem um <strong>link com os dados deste contrato</strong>. O inquilino só precisa tocar nele. Os dados viajam no próprio link e não ficam em nenhum servidor.</p>':'<p class="dica" style="background:var(--sun);color:#0b1433;padding:10px 14px;border-radius:10px">Falta o link do app do inquilino: coloque em Contratos › Meus dados (locador) depois de publicar. Enquanto isso, use o arquivo .json.</p>'}
+  <div class="campo"><label for="pkTxt">Mensagem</label><textarea id="pkTxt" class="carta" style="min-height:200px">${esc(txt)}</textarea></div>
+  <div class="acoes" style="flex-wrap:wrap"><button class="ghost" data-act="pkarq">Baixar arquivo .json (alternativa)</button><button data-act="copiarpk">Copiar</button><a class="btn" style="background:#1f9d55;text-decoration:none" href="${esc(zap(q.telefone,txt))}" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
+  <p class="dica">Sempre que houver pagamento, reajuste ou renovação, envie um pacote novo: o app do inquilino atualiza sem apagar os comprovantes dele.</p>`;$('#modal').classList.add('on')}
+
+// ---------- gerador de contrato ----------
+const CONFL=()=>S.config.find(d=>d.id==='locador')||null;
+function abrirLocador(){const L=CONFL()||{};modal={t:'locador',id:null};
+  const f=[['lcNome','Nome completo',L.nome||'Luis Henrique da Fonseca'],['lcQual','Nacionalidade, estado civil e profissão',L.qualificacao||'brasileiro, solteiro, técnico de som'],['lcRg','RG (com órgão)',L.rg||''],['lcCpf','CPF',L.cpf||''],['lcEnd','Endereço completo (com CEP e cidade)',L.endereco||''],['lcForo','Cidade do foro / da assinatura',L.foro||'Jundiaí/SP'],['lcTel','Seu WhatsApp (vai no pacote do inquilino)',L.telefone||''],['lcApp','Link do app do inquilino (depois de publicar)',L.app_inquilino||'']];
+  $('#janela').innerHTML=`<header><h2>Meus dados (locador)</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="grade">${f.map(([i,l,v])=>`<div class="campo${i==='lcEnd'?' largo':''}"><label for="${i}">${l}</label><input id="${i}" value="${esc(v)}"></div>`).join('')}</div>
+  <p class="dica">Ficam salvos só na sua conta e entram em todos os contratos gerados.</p>
+  <div class="acoes"><button data-act="fechar">Cancelar</button><button class="pri" data-act="salvaloc">Salvar</button></div>`;
+  $('#modal').classList.add('on')}
+async function salvarLocador(){const o={nome:$('#lcNome').value.trim(),qualificacao:$('#lcQual').value.trim(),rg:$('#lcRg').value.trim(),cpf:$('#lcCpf').value.trim(),endereco:$('#lcEnd').value.trim(),foro:$('#lcForo').value.trim(),telefone:$('#lcTel').value.trim(),app_inquilino:$('#lcApp').value.trim()};
+  if(!o.nome||!o.cpf){toast('Preencha pelo menos nome e CPF');return}
+  try{await root.collection('config').doc('locador').set(o);fechar();toast('Dados salvos')}catch(e){toast('Erro: '+(e.message||e.code))}}
+const ORD=['PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉTIMA','OITAVA','NONA','DÉCIMA','DÉCIMA PRIMEIRA','DÉCIMA SEGUNDA','DÉCIMA TERCEIRA','DÉCIMA QUARTA','DÉCIMA QUINTA','DÉCIMA SEXTA','DÉCIMA SÉTIMA','DÉCIMA OITAVA','DÉCIMA NONA','VIGÉSIMA','VIGÉSIMA PRIMEIRA','VIGÉSIMA SEGUNDA','VIGÉSIMA TERCEIRA','VIGÉSIMA QUARTA','VIGÉSIMA QUINTA','VIGÉSIMA SEXTA','VIGÉSIMA SÉTIMA','VIGÉSIMA OITAVA','VIGÉSIMA NONA','TRIGÉSIMA'];
+const numPal=n=>extenso(n).replace(/ (de )?rea(l|is)$/,'');
+const pctTxt=v=>`${decBr(v)}% (${numPal(Math.round(v))} por cento)`;
+function contratoTxt(c){
+  const L=CONFL()||{},q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},im=S.imoveis.find(x=>x.id===c.imovel_id)||{},px=CONF()||{};
+  const ini=pd(c.data_inicio),pz=+c.prazo_meses||0,fim=somaMeses(ini,pz),dois=!!q.conjuge_nome;
+  const T=dois?'LOCATÁRIOS':'LOCATÁRIO',v=(a,b)=>dois?b:a;
+  const fs=[[c.fiador1_nome,c.fiador1_qualif,c.fiador1_rg,c.fiador1_cpf],[c.fiador2_nome,c.fiador2_qualif,c.fiador2_rg,c.fiador2_cpf]].filter(x=>x[0]);
+  const F=fs.length>1?'FIADORES':'FIADOR',fv=(a,b)=>fs.length>1?b:a;
+  const P=(n,ql,rg,cpf)=>`${String(n||'').toUpperCase()}${ql?', '+ql:''}${rg?', portador(a) do RG nº '+rg:''}${cpf?(rg?' e':',')+' inscrito(a) no CPF/MF nº '+cpf:''}`;
+  const mul=c.multa_percent??10,hon=c.honorarios_percent??10,jur=c.juros_mes_percent??1,val=+c.valor_aluguel||0,dia=c.dia_vencimento??10;
+  const mor=String(c.moradores||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const cl=[];const A=t=>cl.push(t);
+  A(`O prazo da presente locação será de ${pz} (${numPal(pz)}) meses, a iniciar no dia ${dataLonga(c.data_inicio)} e com término previsto para o dia ${dataLonga(iso(fim))}, data em que ${v('o LOCATÁRIO se obriga','os LOCATÁRIOS se obrigam')} a restituir o imóvel completamente desocupado de pessoas, objetos e pertences pessoais, independentemente de notificação ou interpelação judicial.`);
+  A(`O valor do aluguel mensal inicial, convencionado entre as partes, será de ${moeda(val)} (${extenso(val)}), que ${v('o LOCATÁRIO se compromete','os LOCATÁRIOS se comprometem')} a pagar pontualmente até o dia ${dia} (${numPal(+dia)}) de cada mês, diretamente ao LOCADOR, por meio de Pix${px.chave?' para a chave '+px.chave+(px.nome?', em nome de '+px.nome:''):''}, ou por outra forma que o LOCADOR indicar por escrito. O comprovante de transferência e o recibo emitido pelo LOCADOR servirão como prova de pagamento.\nParágrafo Único: O aluguel será reajustado anualmente, na data de aniversário deste contrato, segundo a variação positiva do índice ${c.indice||'IPCA'}${(c.indice||'IPCA')==='IGP-M'?'/FGV':'/IBGE'} acumulado nos 12 (doze) meses anteriores. No caso de sua extinção, as partes adotarão imediatamente outro índice oficial que expresse com fidelidade a inflação do período, preservando o valor aquisitivo do aluguel e o equilíbrio contratual. Em caso de variação negativa do índice, o aluguel será mantido e, em hipótese alguma, sofrerá diminuição.`);
+  A(`Havendo atraso no pagamento do aluguel, ${v('o LOCATÁRIO incorrerá','os LOCATÁRIOS incorrerão')} em multa de ${pctTxt(mul)} sobre o valor do aluguel. Se o atraso for superior a 05 (cinco) dias, além da multa moratória, o valor será acrescido de ${pctTxt(hon)} de honorários do advogado encarregado da cobrança extrajudicial. Caso o atraso seja superior a 30 (trinta) dias, o débito será acrescido de correção monetária e juros de ${pctTxt(jur)} ao mês. Sendo ajuizada ação de despejo por falta de pagamento de aluguel e/ou encargos contratuais, o débito será acrescido de 20% (vinte por cento) a título de honorários advocatícios.`);
+  A(`Fica estipulada a multa correspondente a 03 (três) aluguéis vigentes à época da rescisão (multa compensatória), apurada de forma proporcional ao tempo restante do prazo previsto na Cláusula Primeira, na qual incorrerá a parte que infringir qualquer cláusula deste contrato, facultando-se à parte inocente considerar rescindida a locação, independentemente de qualquer formalidade.\nParágrafo Único: ${v('O LOCATÁRIO ficará isento','Os LOCATÁRIOS ficarão isentos')} desta multa após 12 (doze) meses de vigência deste contrato, para desocupação mediante aviso prévio de 30 (trinta) dias, permanecendo em vigor a multa para as demais cláusulas contratuais.`);
+  if(fs.length)A(`A responsabilidade ${fv('do FIADOR','dos FIADORES')} perdurará até a real e efetiva entrega das chaves do imóvel, ainda que ultrapasse o prazo deste contrato e haja reajuste de aluguéis, ficando ${v('o LOCATÁRIO obrigado','os LOCATÁRIOS obrigados')} a comunicar ${fv('ao FIADOR','aos FIADORES')} todas as alterações havidas durante a locação. ${fv('O FIADOR responderá','Os FIADORES responderão')} solidariamente com ${v('o LOCATÁRIO','os LOCATÁRIOS')} por todas as obrigações deste contrato, inclusive por danos ao imóvel, e pelas custas, despesas e honorários advocatícios caso o LOCADOR precise recorrer à Justiça. ${fv('O FIADOR renuncia','Os FIADORES renunciam')} expressamente aos direitos previstos nos artigos 835, 837 e 838 do Código Civil, ao benefício de ordem do artigo 827 do mesmo diploma e ao benefício do artigo 794 do Código de Processo Civil (Lei nº 13.105/2015). Cabe exclusivamente ${fv('ao FIADOR','aos FIADORES')} verificar a pontualidade ${v('do LOCATÁRIO','dos LOCATÁRIOS')}, não constituindo obrigação do LOCADOR avisá-${fv('lo','los')} de eventual ação de despejo ou de cobrança.`);
+  A(`Se o LOCADOR, excepcionalmente, tolerar qualquer atraso no pagamento do aluguel, dos encargos ou das demais despesas desta locação, essa tolerância não será considerada alteração deste contrato, constituindo mera liberalidade do LOCADOR.`);
+  A(`O imóvel destina-se exclusivamente ao uso RESIDENCIAL, não podendo ser mudada a sua destinação.${mor.length?` ${v('O LOCATÁRIO declara','Os LOCATÁRIOS declaram')} que no imóvel residirão ${String(mor.length).padStart(2,'0')} (${numPal(mor.length)}) ${mor.length>1?'pessoas':'pessoa'}: ${mor.join(', ')}.`:''} Qualquer alteração desta cláusula dependerá da concordância expressa do LOCADOR.`);
+  A(`As taxas e tarifas de água, energia elétrica, gás e telefone, se houver, ficam a cargo ${v('do LOCATÁRIO','dos LOCATÁRIOS')}, e o não pagamento nas épocas devidas acarretará a rescisão deste contrato. ${v('O LOCATÁRIO se obriga','Os LOCATÁRIOS se obrigam')} a guardar os comprovantes dessas contas e entregá-los ao LOCADOR na devolução do imóvel.\nParágrafo Único: O IPTU será pago pelo LOCADOR e seu valor será cobrado ${v('do LOCATÁRIO','dos LOCATÁRIOS')} juntamente com o aluguel mensal.`);
+  A(`${v('O LOCATÁRIO fica obrigado','Os LOCATÁRIOS ficam obrigados')} a contratar seguro contra incêndio do imóvel locado, observando seu valor de mercado e indicando o LOCADOR como beneficiário, apresentando a apólice em até 30 (trinta) dias da assinatura deste contrato. Não o fazendo, fica o LOCADOR autorizado a contratar o seguro e cobrar o valor do prêmio juntamente com o aluguel. O seguro deverá ser renovado até 10 (dez) dias antes do vencimento da apólice anterior, com as mesmas coberturas; não havendo renovação nem manifestação em contrário, o LOCADOR fica autorizado a renová-lo e acrescentar o prêmio aos aluguéis seguintes. A não contratação implicará a rescisão deste contrato.`);
+  A(`${v('O LOCATÁRIO declara','Os LOCATÁRIOS declaram')} receber o imóvel em perfeita ordem, especialmente quanto à pintura interna, conforme termo de vistoria inicial anexo, que faz parte integrante deste contrato, obrigando-se a restituí-lo ao término da locação nas mesmas condições de uso e conservação.\nParágrafo 1º: Divergências quanto à vistoria inicial deverão ser comunicadas ao LOCADOR por escrito (e-mail ou WhatsApp), com fotos e/ou vídeos, em até 07 (sete) dias úteis após a entrega das chaves. Após esse prazo, não serão aceitos questionamentos sobre a vistoria inicial.\nParágrafo 2º: Quaisquer danos causados ao imóvel por animais de estimação serão de responsabilidade exclusiva ${v('do LOCATÁRIO','dos LOCATÁRIOS')}.`);
+  A(`${v('O LOCATÁRIO','Os LOCATÁRIOS')}, salvo as obras que importem a segurança e a estrutura do imóvel, ${v('obriga-se','obrigam-se')} por todas as demais, devendo mantê-lo em boas condições de higiene e limpeza e fazer a manutenção necessária dos acessórios que o compõem, tais como: a) problemas hidráulicos como vazamentos de torneiras, pias, sifões e boias; b) parte elétrica: interruptores, tomadas, luminárias, campainhas, disjuntores, chuveiros e aquecedores (inclusive manutenção preventiva anual); c) portas, janelas, trincos, travas, armários, gavetas e puxadores; d) limpeza de caixa de gordura e ralos; e) aparelhos sanitários, válvulas de descarga e caixas acopladas; f) piscina, bomba e equipamentos relacionados, se houver; g) demais itens de manutenção, restituindo-os em perfeito funcionamento na devolução do imóvel.\nParágrafo Único: Lâmpadas, assentos sanitários, chuveiros e jardinagem existentes no início da locação deverão ser devolvidos conforme a vistoria inicial, ficando a substituição, em caso de danos, às expensas ${v('do LOCATÁRIO','dos LOCATÁRIOS')}.`);
+  A(`${v('O LOCATÁRIO se obriga','Os LOCATÁRIOS se obrigam')} a satisfazer todas as exigências do Poder Público, inclusive sanitárias.`);
+  A(`${v('O LOCATÁRIO não poderá','Os LOCATÁRIOS não poderão')} transferir este contrato nem fazer modificações ou transformações no imóvel sem autorização expressa e por escrito do LOCADOR.`);
+  A(`${v('O LOCATÁRIO não poderá','Os LOCATÁRIOS não poderão')} sublocar nem emprestar o imóvel, no todo ou em parte.`);
+  A(`No caso de desapropriação do imóvel, ${v('fica o LOCATÁRIO desobrigado','ficam os LOCATÁRIOS desobrigados')} de todas as cláusulas deste contrato, ressalvado ao LOCADOR o direito de haver do poder expropriante a indenização a que tiver direito.`);
+  if(fs.length)A(`No caso de morte, falência ou insolvência ${fv('do FIADOR','de qualquer dos FIADORES')}, ${v('o LOCATÁRIO será obrigado','os LOCATÁRIOS serão obrigados')} a apresentar, em até 30 (trinta) dias, substituto idôneo a juízo do LOCADOR, sob pena de rescisão deste contrato.`);
+  A(`Quaisquer estragos ao imóvel ou às suas instalações, bem como as despesas que o LOCADOR tiver para desfazer modificações feitas sem autorização, não estão compreendidos na multa da Cláusula Quarta e serão pagos à parte${fs.length?`, também sob responsabilidade ${fv('do FIADOR','dos FIADORES')}`:''}.`);
+  A(`Estando o imóvel em condomínio, ${v('o LOCATÁRIO se obriga','os LOCATÁRIOS se obrigam')} a observar integralmente a convenção e o regulamento interno.\nParágrafo Único: ${v('O LOCATÁRIO se compromete','Os LOCATÁRIOS se comprometem')} a respeitar as normas de boa vizinhança do Código Civil (art. 1.277) e da Lei de Contravenções Penais (art. 42), especialmente quanto a som alto e barulho a partir das 22 horas, sob pena da multa da Cláusula Quarta e, havendo reincidência, de rescisão deste contrato.`);
+  A(`Quadros e adornos somente poderão ser fixados nas paredes com buchas e ganchos apropriados. É proibida a instalação de suportes ou canos de antenas no telhado, sacadas ou janelas que possam comprometer a estrutura ou danificar telhas, assim como cabos de aço, arames e similares. Havendo anomalias no telhado ou presença de cupins, ${v('o LOCATÁRIO deverá','os LOCATÁRIOS deverão')} comunicar imediatamente o LOCADOR, para que este providencie profissional habilitado.`);
+  A(`Nos termos da Lei nº 8.245/91, ${v('o LOCATÁRIO concorda','os LOCATÁRIOS concordam')} que notificações, citações e intimações relativas a esta locação poderão ser feitas por correspondência com aviso de recebimento.`);
+  A(`Caso ${v('o LOCATÁRIO','os LOCATÁRIOS')}, após o vencimento deste contrato, ${v('desocupe','desocupem')} o imóvel sem notificação prévia de 30 (trinta) dias, ${v('incorrerá','incorrerão')} na multa prevista no artigo 6º, parágrafo único, da Lei nº 8.245/91.`);
+  A(`Este contrato obriga não só as partes contratantes, mas também seus herdeiros e sucessores.`);
+  A(`${v('O LOCATÁRIO autoriza','Os LOCATÁRIOS autorizam')} a inclusão de seu nome em cadastros de proteção ao crédito (SPC, Serasa etc.) enquanto perdurar débito decorrente deste contrato, caso o atraso seja superior a 05 (cinco) dias e a cobrança seja encaminhada a advogado.`);
+  A(`${v('O LOCATÁRIO renuncia','Os LOCATÁRIOS renunciam')} expressamente ao direito de retenção e de indenização por benfeitorias que vier a introduzir no imóvel, as quais ficarão a ele incorporadas. Adaptações ou benfeitorias removíveis deverão ser desfeitas às suas expensas ao término da locação, restituindo o imóvel ao estado anterior, se o LOCADOR assim solicitar.`);
+  A(`${v('O LOCATÁRIO se obriga','Os LOCATÁRIOS se obrigam')} a transferir para seu nome as contas de água, energia elétrica e gás, se houver, em até 30 (trinta) dias do recebimento das chaves, sob pena da multa da Cláusula Quarta.\nParágrafo Único: Durante a locação, ${v('o LOCATÁRIO autoriza','os LOCATÁRIOS autorizam')} o LOCADOR a solicitar o desligamento e a transferência de dívidas referentes às contas de consumo do imóvel situado em ${im.endereco||'[endereço]'}${im.cidade?' – '+im.cidade:''}, ${v('assumindo','assumindo')} os débitos relativos ao período desta locação${fs.length?`, que também serão de responsabilidade ${fv('do FIADOR','dos FIADORES')}`:''}.`);
+  A(`${v('O LOCATÁRIO autoriza','Os LOCATÁRIOS autorizam')} o LOCADOR a vistoriar o imóvel em dia e horário combinados. Caso o imóvel seja colocado à venda, o LOCADOR, nos termos da Lei do Inquilinato, fará oferta prévia e por escrito ${v('ao LOCATÁRIO','aos LOCATÁRIOS')}, que terá(ão) 30 (trinta) dias para manifestar-se por escrito. Não havendo interesse, possíveis compradores poderão visitar o imóvel em dias e horários comuns às partes.`);
+  A(`Na desocupação do imóvel, mediante aviso prévio de 30 (trinta) dias (Lei nº 8.245/91, art. 6º), ${v('o LOCATÁRIO deverá','os LOCATÁRIOS deverão')} agendar com o LOCADOR, com antecedência mínima de 03 (três) dias úteis, a VISTORIA DE SAÍDA, devendo o imóvel estar limpo e desocupado. Havendo divergências em relação à vistoria inicial, o LOCADOR não receberá as chaves e ${v('o LOCATÁRIO será notificado','os LOCATÁRIOS serão notificados')} para providenciar os reparos, permanecendo vigente a locação até que sejam concluídos e comprovados em nova vistoria.`);
+  A(`Fica eleito o foro da Comarca de ${L.foro||'Jundiaí/SP'} para dirimir quaisquer questões relativas a este contrato, por mais privilegiado que outro seja.`);
+  A(`As partes e as testemunhas declaram que este instrumento poderá ser assinado eletronicamente, por plataforma de assinatura eletrônica (como gov.br ou Adobe Sign), com fundamento no artigo 10, § 2º, da Medida Provisória nº 2.200-2/2001, sendo as assinaturas consideradas válidas, vinculantes e executáveis, e renunciam ao direito de exigir vias físicas ou de contestar a validade das assinaturas eletrônicas, na medida permitida pela legislação.`);
+  const locTxt=`${P(q.nome,q.qualificacao,q.rg,q.cpf)}${dois?`, e ${P(q.conjuge_nome,q.conjuge_qualif,q.conjuge_rg,q.conjuge_cpf)}`:''}, ${dois?'residentes e domiciliados':'residente e domiciliado(a)'} até a presente data em ${q.endereco_atual||'[endereço atual]'}.`;
+  const assin=(n,rg,cpf)=>`\n\n_______________________________________\n${String(n||'').toUpperCase()}${rg?'\nRG nº '+rg:''}${cpf?'\nCPF nº '+cpf:''}`;
+  return `CONTRATO DE LOCAÇÃO RESIDENCIAL
+
+LOCADOR:
+${P(L.nome,L.qualificacao,L.rg,L.cpf)}${L.endereco?', residente e domiciliado em '+L.endereco:''}.
+
+${T}:
+${locTxt}
+${fs.length?`\n${F}:\n${fs.map(f=>P(...f)).join(', e ')}${c.fiador_endereco?`, ${fs.length>1?'residentes e domiciliados':'residente e domiciliado(a)'} em ${c.fiador_endereco}`:''}.\n`:''}
+IMÓVEL OBJETO DA LOCAÇÃO:
+${{casa:'Uma casa residencial',apartamento:'Um apartamento residencial',comercial:'Um imóvel',outro:'Um imóvel'}[im.tipo]||'Um imóvel residencial'}, situado em ${im.endereco||'[endereço]'}${im.cidade?' – '+im.cidade:''}.
+
+CLÁUSULAS E CONDIÇÕES DESTA LOCAÇÃO
+
+${cl.map((t,i)=>`CLÁUSULA ${ORD[i]} – ${t}`).join('\n\n')}
+
+E, por estarem assim justos e acordados, assinam o presente instrumento.
+
+${(L.foro||'Jundiaí/SP')}, ${dataLonga(iso(hoje()))}.
+
+LOCADOR:${assin(L.nome,L.rg,L.cpf)}
+
+${T}:${assin(q.nome,q.rg,q.cpf)}${dois?assin(q.conjuge_nome,q.conjuge_rg,q.conjuge_cpf):''}
+${fs.length?`\n${F}:${fs.map(f=>assin(f[0],f[2],f[3])).join('')}\n`:''}
+TESTEMUNHAS:
+
+_______________________________________
+Nome:
+CPF:
+
+_______________________________________
+Nome:
+CPF:`}
+function abrirContrato(id){const c=S.contratos.find(x=>x.id===id);if(!c)return;
+  if(!CONFL()){toast('Cadastre antes seus dados de locador.');abrirLocador();return}
+  if(!c.data_inicio){toast('Preencha o início do contrato.');return}
+  modal={t:'contrato',id};
+  $('#janela').innerHTML=`<header><h2>Contrato de locação</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p class="dica">Revise e edite o texto antes de baixar. Campos entre colchetes [ ] estão faltando no cadastro. Recomendo a revisão de um advogado antes da assinatura.</p>
+  <textarea id="ctTxt" class="carta" style="min-height:60vh">${esc(contratoTxt(c))}</textarea>
+  <div class="acoes" style="flex-wrap:wrap"><button data-act="copiarct">Copiar texto</button>${assets?'<button data-act="anexct">Salvar PDF nos documentos</button>':''}${dl?'<button class="pri" data-act="pdfct">Baixar PDF</button>':''}${btnGov}</div>${dicaGov}`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'})}
+function contratoPdf(txt){const doc=novoPdf();const W=170;let y=38,uY=null;const as=ASS(),Ln=(CONFL()?.nome||'').toUpperCase(),usaAs=as?.img&&as.contratos&&Ln;
+  const linhas=(txt??$('#ctTxt').value).split('\n'),t0=linhas.find(l=>l.trim());doc.setFontSize(10.5);
+  for(const par of linhas){
+    const titulo=par===t0,cab=/^(LOCADOR|LOCATÁRIOS?|FIADORE?S?|IMÓVEL|CLÁUSULAS E|TESTEMUNHAS|VALORES|SALDO|PRORROGAÇÃO)/.test(par),cla=par.startsWith('CLÁUSULA ');
+    if(par.trim()===''){y+=3;continue}
+    if(/^_{10,}$/.test(par.trim())){if(y>262){doc.addPage();y=38}uY=y}
+    else{if(usaAs&&uY!=null&&par.trim()===Ln)try{doc.addImage(as.img,'PNG',22,uY-17,45,15)}catch{}uY=null}
+    doc.setFont('helvetica',titulo||cab?'bold':'normal');doc.setFontSize(titulo?15:10.5);
+    let ls=doc.splitTextToSize(par,W);
+    ls.forEach((l,i)=>{if(y>272){doc.addPage();y=38}
+      if(cla&&i===0){const m=l.match(/^(CLÁUSULA [A-ZÉÍ ]+ –)(.*)$/);if(m){doc.setFont('helvetica','bold');doc.text(m[1],20,y);const w=doc.getTextWidth(m[1]+' ');doc.setFont('helvetica','normal');doc.text(m[2].trim(),20+w,y);y+=5;return}}
+      doc.text(l,titulo?105:20,y,titulo?{align:'center'}:undefined);y+=titulo?8:5});
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5)}
+  timbrar(doc);return doc.output('blob')}
+const nomeCt=()=>{const c=S.contratos.find(x=>x.id===modal.id)||{};return `Contrato ${semAc(nomeInq(c.inquilino_id))} ${c.data_inicio||''}.pdf`};
+async function baixarContrato(){if(!window.jspdf){toast('Gerador de PDF não carregou.');return}try{await dl.save({filename:nomeCt(),data:contratoPdf()})}catch{toast('Download cancelado ou bloqueado.')}}
+async function anexarContrato(){if(!window.jspdf){toast('Gerador de PDF não carregou.');return}
+  try{const f=new File([contratoPdf()],nomeCt(),{type:'application/pdf'}),up=await assets.upload(f);
+    await root.collection('documentos').doc().set({entidade:'contrato',entidade_id:modal.id,nome:nomeCt().replace(/\.pdf$/,''),categoria:'Contrato',data_validade:null,asset_id:up.id,tipo:'application/pdf',criado_em:new Date().toISOString()});
+    toast('PDF salvo nos documentos do contrato')}catch(e){toast('Erro: '+(e.message||e.code))}}
+
+// ---------- fim de contrato ----------
+function abrirEncerrar(id,v){const c=S.contratos.find(x=>x.id===id);if(!c)return;modal={t:'encerrar',id};v=v||{};
+  const f=[['acAviso','Data em que o inquilino avisou a saída','date',v.aviso||''],['acSaida','Data da entrega das chaves','date',v.saida||iso(hoje())],
+    ['acDias','Dias de aluguel proporcional (calculado; pode alterar)','text',v.dias??''],['acReparos','Reparos da vistoria de saída (R$)','text',v.reparos||''],
+    ['acOutros','Outros débitos (R$) — contas, seguro…','text',v.outros||''],['acCaucao','Caução a abater (R$)','text',v.caucao??decBr(c.caucao_valor)]];
+  $('#janela').innerHTML=`<header><h2>Encerrar contrato</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong></p>
+  <div class="grade" style="margin-top:12px">${f.map(([i,l,t,val])=>`<div class="campo"><label for="${i}">${l}</label><input id="${i}" type="${t}" ${t==='text'?'inputmode="decimal"':''} value="${esc(val)}"></div>`).join('')}</div>
+  <p class="dica">Faça a vistoria de saída (no contrato › Vistorias) para comparar com a de entrada e somar os reparos aqui.</p>
+  <div id="acRes"></div>
+  <div class="campo" style="margin-top:12px"><label for="acTxt">Termo de entrega das chaves e acerto (pode editar)</label><textarea id="acTxt" class="carta"></textarea></div>
+  <div class="acoes" style="flex-wrap:wrap"><button data-act="copiarac">Copiar termo</button>${dl?'<button data-act="pdfac">Baixar PDF</button>':''}${btnGov}<button class="pri" style="background:var(--warn);border-color:var(--warn)" data-act="confencerrar">Confirmar encerramento</button></div>`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'});recalcAcerto(true)}
+function acertoCalc(c){
+  const val=+c.valor_aluguel||0,saida=pd($('#acSaida').value)||hoje(),aviso=pd($('#acAviso').value),dv=+c.dia_vencimento||1;
+  const venc=(y,m)=>new Date(y,m,Math.min(dv,new Date(y,m+1,0).getDate()));
+  let ult=venc(saida.getFullYear(),saida.getMonth());if(ult>saida)ult=venc(saida.getFullYear(),saida.getMonth()-1);
+  const rawD=$('#acDias').value.trim(),dias=rawD===''?Math.max(0,Math.round((saida-ult)/DIA)):Math.max(0,parseInt(rawD,10)||0);
+  const prop=r2(val/30*dias),ini=pd(c.data_inicio),fim=somaMeses(ini,+c.prazo_meses||0),meses=(saida-ini)/DIA/30.44;
+  const avisoD=aviso?Math.max(0,Math.round((saida-aviso)/DIA)):0;let multa=0,mot='Sem multa rescisória (prazo já vencido)';
+  if(saida<fim&&!c.indeterminado){if(meses>=12)mot='Isento de multa rescisória (mais de 12 meses de contrato)';else{multa=r2(3*val*(fim-saida)/(fim-ini));mot='Multa rescisória: 3 aluguéis proporcionais ao prazo restante'}}
+  const avisoFalta=avisoD<30&&multa===0?r2(val/30*(30-avisoD)):0;
+  const deb=[];for(let m=inicioCob(c);m<=mesStr(saida);m=mesMais(m,1)){const k=cobranca(c,m);if(k.st==='atrasado'||k.st==='parcial')deb.push({m,v:k.falta})}
+  const debitos=r2(deb.reduce((s,x)=>s+x.v,0)),reparos=num($('#acReparos').value||'0')||0,outros=num($('#acOutros').value||'0')||0,caucao=num($('#acCaucao').value||'0')||0;
+  const saldo=r2(prop+multa+avisoFalta+debitos+reparos+outros-caucao);
+  return{saida:iso(saida),aviso:aviso?iso(aviso):null,dias,prop,multa,mot,avisoD,avisoFalta,deb,debitos,reparos,outros,caucao,saldo}}
+function recalcAcerto(inicial){const c=S.contratos.find(x=>x.id===modal?.id);if(!c||modal.t!=='encerrar')return;const a=acertoCalc(c);
+  if(inicial&&$('#acDias').value==='')$('#acDias').placeholder=String(a.dias);
+  const L=[[`Aluguel proporcional (${a.dias} dias)`,a.prop],[a.mot,a.multa],[`Aviso prévio não cumprido (${30-Math.min(30,a.avisoD)} dias faltando)`,a.avisoFalta],
+    ...a.deb.map(d=>[`Aluguel em aberto ${mesBr(d.m)}`,d.v]),['Reparos da vistoria de saída',a.reparos],['Outros débitos',a.outros],['(–) Caução',-a.caucao]].filter(x=>x[1]||x[0]===a.mot);
+  $('#acRes').innerHTML=`<ul style="list-style:none;padding:0;margin:12px 0">${L.map(([t,v])=>`<li style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(t)}</span><span>${esc(moeda(v))}</span></li>`).join('')}
+  <li style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid var(--ink);font-weight:700"><span>${a.saldo>=0?'Saldo a receber do inquilino':'Saldo a devolver ao inquilino'}</span><span>${esc(moeda(Math.abs(a.saldo)))}</span></li></ul>`;
+  const q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},im=S.imoveis.find(x=>x.id===c.imovel_id)||{},Lc=CONFL()||{};
+  $('#acTxt').value=`TERMO DE ENTREGA DE CHAVES E ACERTO FINAL
+
+LOCADOR: ${(Lc.nome||'').toUpperCase()}${Lc.cpf?', CPF '+Lc.cpf:''}
+LOCATÁRIO: ${(q.nome||'').toUpperCase()}${q.cpf?', CPF '+q.cpf:''}${q.conjuge_nome?' e '+q.conjuge_nome.toUpperCase()+(q.conjuge_cpf?', CPF '+q.conjuge_cpf:''):''}
+IMÓVEL: ${im.endereco||im.apelido||''}${im.cidade?' – '+im.cidade:''}
+
+Contrato iniciado em ${br(c.data_inicio)}. ${a.aviso?'Aviso de desocupação em '+br(a.aviso)+'. ':''}Chaves entregues em ${br(a.saida)}.
+
+VALORES DO ACERTO
+${L.map(([t,v])=>`• ${t}: ${moeda(v)}`).join('\n')}
+
+SALDO: ${moeda(Math.abs(a.saldo))} ${a.saldo>=0?'a ser pago pelo LOCATÁRIO ao LOCADOR':'a ser devolvido pelo LOCADOR ao LOCATÁRIO'}.
+
+As partes declaram que, quitado o saldo acima, nada mais têm a reclamar uma da outra quanto à locação, ressalvados débitos de consumo (água, energia, gás) referentes ao período da locação que venham a ser apresentados posteriormente.
+
+${Lc.foro||'Jundiaí/SP'}, ${dataLonga(iso(hoje()))}.
+
+_______________________________________
+${(Lc.nome||'LOCADOR').toUpperCase()}
+
+_______________________________________
+${(q.nome||'LOCATÁRIO').toUpperCase()}`}
+async function confirmarEncerrar(){const c=S.contratos.find(x=>x.id===modal.id),a=acertoCalc(c);
+  if(!await confirmar(`Encerrar o contrato com entrega das chaves em ${br(a.saida)}?`))return;
+  try{const {deb,...ac}=a;await root.collection('contratos').doc(c.id).update({status:'encerrado',data_saida:a.saida,acerto:{...ac,debitos_meses:deb},atualizado_em:new Date().toISOString()});
+    toast('Contrato encerrado');abrirForm('contratos',c.id)}catch(e){toast('Erro: '+(e.message||e.code))}}
+function abrirRenovar(id){const c=S.contratos.find(x=>x.id===id);if(!c)return;modal={t:'renovar',id};
+  const fim=somaMeses(pd(c.data_inicio),+c.prazo_meses||0);
+  $('#janela').innerHTML=`<header><h2>Renovar contrato</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <p style="margin:0"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><br><span class="dica">Prazo atual termina em ${esc(br(iso(fim)))}</span></p>
+  <div class="bloco"><h3>Opção 1: seguir por prazo indeterminado</h3><p class="dica">Sem novo contrato. Continuam valendo as mesmas cláusulas, o reajuste anual e a cobrança. O app para de alertar o fim do prazo.</p>
+  <div class="acoes"><button data-act="indeterm" ${c.indeterminado?'disabled':''}>${c.indeterminado?'Já está por prazo indeterminado':'Seguir por prazo indeterminado'}</button></div></div>
+  <div class="bloco"><h3>Opção 2: renovar com novo prazo (termo aditivo)</h3><div class="grade">
+    <div class="campo"><label for="rnIni">Início do novo prazo</label><input id="rnIni" type="date" value="${iso(fim)}"></div>
+    <div class="campo"><label for="rnPrazo">Novo prazo (meses)</label><input id="rnPrazo" inputmode="numeric" value="${esc(c.prazo_meses||12)}"></div>
+    <div class="campo"><label for="rnValor">Aluguel no novo prazo (R$)</label><input id="rnValor" inputmode="decimal" value="${esc(decBr(c.valor_aluguel))}"></div></div>
+    <div class="campo" style="margin-top:12px"><label for="rnTxt">Termo aditivo (pode editar)</label><textarea id="rnTxt" class="carta"></textarea></div>
+    <div class="acoes" style="flex-wrap:wrap"><button data-act="copiarrn">Copiar termo</button>${dl?'<button data-act="pdfrn">Baixar PDF</button>':''}${btnGov}<button class="pri" data-act="confrenovar">Criar renovação</button></div>
+    <p class="dica">O app encerra o contrato atual e cria um novo com o novo prazo, mantendo inquilino, fiadores e regras. O reajuste passa a contar do novo início.</p></div>`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'});aditivoTxt()}
+function aditivoTxt(){const c=S.contratos.find(x=>x.id===modal?.id);if(!c||modal.t!=='renovar')return;
+  const ini=pd($('#rnIni').value),pz=parseInt($('#rnPrazo').value,10)||0,val=num($('#rnValor').value)||0;
+  const q=S.inquilinos.find(x=>x.id===c.inquilino_id)||{},im=S.imoveis.find(x=>x.id===c.imovel_id)||{},Lc=CONFL()||{};
+  const fs=[c.fiador1_nome,c.fiador2_nome].filter(Boolean);
+  $('#rnTxt').value=`TERMO ADITIVO DE PRORROGAÇÃO DE CONTRATO DE LOCAÇÃO
+
+LOCADOR: ${(Lc.nome||'').toUpperCase()}${Lc.cpf?', CPF '+Lc.cpf:''}
+LOCATÁRIO: ${(q.nome||'').toUpperCase()}${q.cpf?', CPF '+q.cpf:''}${q.conjuge_nome?' e '+q.conjuge_nome.toUpperCase()+(q.conjuge_cpf?', CPF '+q.conjuge_cpf:''):''}${fs.length?'\nFIADOR'+(fs.length>1?'ES':'')+': '+fs.map(x=>x.toUpperCase()).join(' e '):''}
+IMÓVEL: ${im.endereco||im.apelido||''}${im.cidade?' – '+im.cidade:''}
+
+As partes acima, que firmaram contrato de locação residencial iniciado em ${br(c.data_inicio)}, resolvem aditá-lo nos seguintes termos:
+
+PRORROGAÇÃO
+1. O prazo da locação fica prorrogado por ${pz} (${numPal(pz)}) meses, de ${ini?dataLonga(iso(ini)):'[data]'} a ${ini?dataLonga(iso(somaMeses(ini,pz))):'[data]'}.
+2. A partir de ${ini?br(iso(ini)):'[data]'}, o aluguel mensal passa a ser de ${moeda(val)} (${extenso(val)}), com vencimento todo dia ${c.dia_vencimento??'-'} e reajuste anual pelo ${c.indice||'IPCA'} a contar desta data.
+3. ${fs.length?(fs.length>1?'Os FIADORES anuem':'O FIADOR anui')+' expressamente com esta prorrogação, permanecendo responsáveis até a efetiva entrega das chaves. ':''}Permanecem em vigor todas as demais cláusulas do contrato original que não conflitem com este termo.
+
+${Lc.foro||'Jundiaí/SP'}, ${dataLonga(iso(hoje()))}.
+
+_______________________________________
+${(Lc.nome||'LOCADOR').toUpperCase()}
+
+_______________________________________
+${(q.nome||'LOCATÁRIO').toUpperCase()}${q.conjuge_nome?'\n\n_______________________________________\n'+q.conjuge_nome.toUpperCase():''}${fs.map(x=>'\n\n_______________________________________\n'+x.toUpperCase()).join('')}`}
+async function confirmarRenovar(){const c=S.contratos.find(x=>x.id===modal.id);
+  const ini=$('#rnIni').value,pz=parseInt($('#rnPrazo').value,10),val=num($('#rnValor').value);
+  if(!ini||!pz||pz<1||isNaN(val)||val<=0){toast('Preencha início, prazo e valor');return}
+  if(!await confirmar(`Criar renovação por ${pz} meses a partir de ${br(ini)}, com aluguel de ${moeda(val)}?`))return;
+  try{const novo={};for(const[k]of camposDe('contratos'))novo[k]=c[k]??null;
+    Object.assign(novo,{data_inicio:ini,prazo_meses:pz,valor_aluguel:val,status:'ativo',renovado_de:c.id,atualizado_em:new Date().toISOString()});
+    const ref=root.collection('contratos').doc();await ref.set(novo);
+    await root.collection('contratos').doc(c.id).update({status:'encerrado',renovado_para:ref.id,atualizado_em:new Date().toISOString()});
+    toast('Renovação criada');abrirForm('contratos',ref.id)}catch(e){toast('Erro: '+(e.message||e.code))}}
+async function baixarTexto(sel,nome){if(!window.jspdf){toast('Gerador de PDF não carregou.');return}try{await dl.save({filename:nome,data:contratoPdf($(sel).value)})}catch{toast('Download cancelado ou bloqueado.')}}
+
+// ---------- backup ----------
+async function fazerBackup(){if(!dl){toast('Download indisponível aqui.');return}
+  const o={app:'LHDF Gestão de Aluguéis',versao:1,gerado_em:new Date().toISOString()};for(const t of TAB)o[t]=S[t];
+  try{await dl.save({filename:`Backup LHDF Aluguéis ${iso(hoje())}.json`,data:new Blob([JSON.stringify(o)],{type:'application/json'})});
+    await root.collection('config').doc('backup').set({em:new Date().toISOString()});toast('Backup salvo')}catch{toast('Download cancelado ou bloqueado.')}}
+async function restaurarBackup(file){let o;try{o=JSON.parse(await file.text())}catch{toast('Arquivo inválido');return}
+  if(o?.app!=='LHDF Gestão de Aluguéis'){toast('Este arquivo não é um backup do app');return}
+  const n=TAB.reduce((s,t)=>s+(Array.isArray(o[t])?o[t].length:0),0);
+  if(!await confirmar(`Restaurar ${n} registros do backup de ${br((o.gerado_em||'').slice(0,10))}? Registros com o mesmo código serão substituídos; os demais continuam.`))return;
+  let ok=0;status('Restaurando backup…');
+  try{for(const t of TAB)for(const r of(Array.isArray(o[t])?o[t]:[])){if(!r||typeof r.id!=='string'||t==='config'&&r.id==='backup')continue;const{id,...d}=r;await root.collection(t).doc(id).set(d);ok++}
+    toast(`Backup restaurado: ${ok} registros`)}catch(e){toast(`Parou em ${ok} registros: `+(e.message||e.code))}
+  status('Salvo na sua conta • sincroniza no PC e no celular')}
+
+// ---------- manual ----------
+const MANUAL=[
+ ['Primeiros passos',`<ol><li><strong>Contratos › Cadastrar meus dados de locador</strong>: nome, RG, CPF e endereço (entram nos contratos e recibos).</li><li><strong>Cobrança › Configurar Pix</strong>: chave, nome e cidade (geram o QR Code).</li><li><strong>Imóveis › Novo imóvel</strong>.</li><li><strong>Inquilinos › Novo inquilino</strong> (com cônjuge, se houver).</li><li><strong>Contratos › Novo contrato</strong>: imóvel, inquilino, início, prazo, valor, vencimento, índice e fiadores.</li><li><strong>Painel › Baixar backup</strong> depois de cadastrar tudo.</li></ol>`],
+ ['Painel',`<p>Mostra o que precisa de atenção: contratos ativos, aluguel do mês, aluguéis em atraso, reajustes nos próximos 30 dias, fim de prazo em 60 dias, IPTU/condomínio vencendo e documentos vencidos. Toque em qualquer item para abrir.</p>`],
+ ['Documentos',`<p>Dentro de cada imóvel, inquilino, contrato ou conta: <strong>Anexar arquivo ou foto</strong>. Salve o cadastro antes. Informe categoria e validade (ex.: seguro incêndio) para o painel avisar do vencimento.</p>`],
+ ['Contrato de locação',`<ul><li>Abra o contrato › <strong>Gerar contrato</strong>: o texto sai pronto com seus dados, do inquilino, fiadores e imóvel.</li><li>Revise o texto, depois <strong>Baixar PDF</strong> ou <strong>Salvar PDF nos documentos</strong>.</li><li>Campos entre [ ] estão faltando no cadastro.</li><li>Recomendado: revisão de um advogado antes de assinar.</li></ul>`],
+ ['Cobrança mensal',`<ol><li><strong>Cobrança</strong>: escolha o mês com ◀ ▶.</li><li>Toque no contrato: aparece o total (aluguel + IPTU/condomínio repassados + encargos se atrasado), o QR Code e o Pix copia e cola.</li><li><strong>Cobrar no WhatsApp</strong> envia a cobrança pronta.</li><li>Recebeu? <strong>Marcar como pago e gerar recibo</strong>. Recibo em PDF, copiar ou WhatsApp.</li><li>Recebeu só uma parte? Informe o valor recebido: vira <strong>parcial</strong> e o app controla o saldo e a data combinada.</li></ol><p class="dica">Atraso: multa 10% • +10% honorários após 5 dias • juros 1% ao mês após 30 dias (ou os percentuais de cada contrato).</p>`],
+ ['WhatsApp com o inquilino',`<ul><li><strong>Painel › Lembretes de vencimento</strong>: 3 dias antes, toque para enviar o lembrete com Pix.</li><li>Dentro da cobrança: <strong>Abrir mensagens</strong> (lembrete, atraso, notificação formal, saldo, pedir comprovante, confirmar recebimento…). O texto sai pronto e pode ser editado.</li><li>Recebeu o comprovante? <strong>Anexar comprovante</strong> na cobrança do mês.</li><li>No contrato: <strong>Mensagens prontas</strong> para reajuste, renovação, seguro, vistoria e manutenção.</li></ul>`],
+ ['IPTU e condomínio',`<p><strong>Cobrança › Nova conta</strong>: imóvel, tipo, vencimento, valor e código de barras. Em "Repassar ao inquilino" escolha Sim para somar ao aluguel. IPTU pago à vista? Em "Dividir em quantos meses" ponha 12. Quando pagar, mude a situação para Pago e anexe o comprovante.</p>`],
+ ['Reajuste anual',`<ol><li><strong>Reajustes</strong>: lista os próximos reajustes de cada contrato.</li><li>Os índices oficiais (IPCA, INPC, IGP-M) já vêm no app. Peça ao Claude <em>"atualize os índices"</em> todo mês.</li><li>Toque no contrato: veja valor atual, percentual e novo valor. Pode conferir na <strong>Calculadora do Cidadão</strong> e colar o percentual dela.</li><li>Envie a carta (copiar ou WhatsApp) e toque em <strong>Aplicar reajuste</strong>.</li></ol><p class="dica">Índice negativo não reduz o aluguel.</p>`],
+ ['Fim de contrato',`<ul><li><strong>Renovar / prazo indeterminado</strong>: siga sem novo contrato, ou crie a renovação com termo aditivo.</li><li><strong>Encerrar contrato</strong>: informe data do aviso e da entrega das chaves. O app calcula proporcional, multa rescisória (isenta após 12 meses), aviso não cumprido, débitos, reparos e caução, e gera o termo de entrega das chaves.</li></ul>`],
+ ['Relatórios e Imposto de Renda',`<p><strong>Relatórios</strong>: recebido x despesas mês a mês, inadimplência, rentabilidade por imóvel (informe o valor do imóvel no cadastro) e tabela de IR por mês e por inquilino, com CSV e PDF. Lance outras despesas (manutenção, seguro) em <strong>Outras despesas</strong>. Confira o IR com seu contador.</p>`],
+ ['PDFs, timbre e assinatura',`<ul><li>Todos os PDFs (recibo, contrato, termos, IR) saem com o timbre LHDF: logo, seu nome e cidade no topo e numeração no rodapé.</li><li><strong>Contratos › Cadastrar assinatura</strong>: desenhe uma vez e ela sai nos recibos (e, se marcar, nos contratos e termos).</li><li>Para validade jurídica: baixe o PDF, use <strong>Assinar no gov.br</strong> e anexe o PDF assinado (no recibo: <strong>Anexar recibo assinado</strong>; no contrato: Documentos).</li></ul>`],
+ ['Exportar documentação',`<ul><li>No contrato: <strong>Exportar documentação em PDF</strong> gera um dossiê com todos os dados, reajustes, pagamentos, IPTU/condomínio e os anexos (PDFs e fotos) num único arquivo, com timbre LHDF.</li><li>No Painel: <strong>Exportar toda a documentação</strong> junta todos os contratos num PDF só.</li><li>Arquivos protegidos por senha ou em formato não suportado aparecem no índice como não incluídos.</li></ul>`],
+ ['Vistoria e seguro incêndio',`<ul><li>No contrato › <strong>Vistorias</strong>: crie a de entrada (na entrega das chaves) com o estado de cada item por cômodo e fotos. Adicione ou remova cômodos.</li><li>Na devolução, crie a de <strong>saída</strong>: ela já vem com os mesmos cômodos e mostra o que piorou em relação à entrada.</li><li><strong>Baixar laudo em PDF</strong>: laudo com fotos, timbre e campos de assinatura.</li><li>Seguro incêndio: preencha seguradora, apólice e vencimento no contrato. O Painel avisa 30 dias antes de vencer e há mensagem pronta para pedir a apólice.</li></ul>`],
+ ['Novidades: lixeira, busca, código do inquilino e agenda',`<ul><li><strong>Lixeira:</strong> o que você exclui fica 30 dias e pode ser restaurado (Painel › Lixeira ou Mais › Lixeira). Logo depois de excluir aparece o botão Desfazer.</li><li><strong>Busca</strong> nas listas de contratos, imóveis e inquilinos.</li><li><strong>Colar código do inquilino:</strong> quando ele avisa pagamento ou pede manutenção pelo app dele, cole a mensagem e os dados entram sozinhos (você confirma).</li><li><strong>Manutenção:</strong> pedidos por contrato, com situação e custo.</li><li><strong>Lembretes na agenda:</strong> baixe um arquivo .ics com vencimentos, reajustes, fim de contrato, seguro, IPTU e condomínio.</li><li>No celular, use a barra de baixo; o resto está em <strong>Mais</strong>.</li></ul>`],
+ ['Backup e segurança',`<p>Os dados ficam salvos na sua conta do Claude e aparecem no PC e no celular. Se o app for apagado, os dados vão junto: faça <strong>Painel › Baixar backup</strong> todo mês e guarde o arquivo. Para recuperar: <strong>Restaurar backup</strong>. Não dá para excluir imóvel ou inquilino com contrato, nem contrato com pagamentos (use Encerrar).</p>`],
+ ['Dúvidas comuns',`<ul><li><strong>Contrato não aparece em Reajustes/Cobrança?</strong> Ele precisa estar Ativo e ter data de início.</li><li><strong>QR Code não aparece?</strong> Configure o Pix na aba Cobrança.</li><li><strong>PDF não baixa?</strong> Confirme a janela de download; ou use "Copiar".</li><li><strong>Erro ou ideia?</strong> Fale com o Claude na conversa do app.</li></ul>`]];
+function abrirManual(){modal={t:'manual',id:null};
+  $('#janela').innerHTML=`<header><div class="logo" style="width:48px;height:48px">${document.querySelector('.logo').innerHTML}</div><h2>Manual de instruções</h2><button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="manual">${MANUAL.map(([t,h],i)=>`<details${i===0?' open':''}><summary>${t}</summary>${h}</details>`).join('')}</div>
+  <p class="dica" style="margin-top:14px">Toque no logo a qualquer momento para abrir este manual.</p>`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'})}
+
+// ---------- telas ----------
+function itemContrato(c){
+  const e=estadia(c),ativo=c.status==='ativo';
+  return `<button class="item" data-act="abrir" data-t="contratos" data-id="${esc(c.id)}"><div class="tx">
+    <strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong>
+    <small>${esc(moeda(c.valor_aluguel))} • vence dia ${esc(c.dia_vencimento??'-')}${ativo&&e?' • '+esc(e.txt):''}</small>
+    ${ativo&&e?`<div class="barra${e.alerta?' w':''}"><i style="width:${(e.prog*100).toFixed(1)}%"></i></div>`:''}
+  </div>${!ativo?'<span class="tag">Encerrado</span>':e&&e.alerta?'<span class="tag w">Fim próximo</span>':''}</button>`}
+const ordContr=()=>[...S.contratos].sort((a,b)=>(a.status||'').localeCompare(b.status||'')||(b.data_inicio||'').localeCompare(a.data_inicio||''));
+
+function telaPainel(){
+  const at=S.contratos.filter(c=>c.status==='ativo');
+  const total=at.reduce((s,c)=>s+(+c.valor_aluguel||0),0);
+  const fim=at.filter(c=>estadia(c)?.alerta).length;
+  const lim=iso(new Date(Date.now()+30*DIA));
+  const rj=reajProximos().filter(x=>x.r.dias<=30);
+  const ma=mesAtual(),atr=[];for(let n=-3;n<=0;n++){const m=mesMais(ma,n);contratosDoMes(m).forEach(c=>{const k=cobranca(c,m);if(k.st==='atrasado'||k.st==='parcial')atr.push({c,m,k})})}
+  const areceber=contratosDoMes(ma).reduce((s,c)=>{const k=cobranca(c,ma);return s+k.falta},0);
+  const lim7=iso(new Date(Date.now()+7*DIA)),cv=S.contas.filter(k=>k.status!=='pago'&&k.vencimento&&k.vencimento<=lim7).sort((a,b)=>a.vencimento.localeCompare(b.vencimento));
+  const docs=S.documentos.filter(d=>d.data_validade&&d.data_validade<=lim).sort((a,b)=>a.data_validade.localeCompare(b.data_validade));
+  const chA=S.chamados.filter(x=>x.status!=='resolvido');
+  return `<div class="acoes" style="justify-content:flex-end;margin:-6px 0 12px"><button data-act="colarcod">Colar código do inquilino</button></div>
+  ${chA.length?`<div class="bloco" style="margin:0 0 16px;border-color:var(--warn)"><h3>Manutenção em aberto (${chA.length})</h3>${chA.map(x=>{const c=S.contratos.find(y=>y.id===x.contrato_id);return `<button class="item" style="padding:8px 0;min-height:48px" data-act="abrir" data-t="contratos" data-id="${esc(x.contrato_id)}"><div class="tx"><strong>${esc(x.titulo)}</strong><small>${esc(c?nomeImovel(c.imovel_id):'')} • ${esc(br(x.data))}</small></div></button>`}).join('')}</div>`:''}
+  <div class="stats">
+    <div class="stat"><b>${at.length}</b><span>Contratos ativos</span></div>
+    <div class="stat"><b>${esc(moeda(total))}</b><span>Aluguel mensal total</span></div>
+    <div class="stat${fim?' alerta':''}"><b>${fim}</b><span>Terminam em até 60 dias</span></div>
+    <div class="stat${rj.length?' alerta':''}"><b>${rj.length}</b><span>Reajustes em até 30 dias</span></div>
+    <div class="stat"><b>${esc(moeda(areceber))}</b><span>A receber em ${esc(mesBr(ma))}</span></div>
+    <div class="stat${atr.length?' alerta':''}"><b>${atr.length}</b><span>Aluguéis em atraso</span></div>
+  </div>
+  ${(()=>{const h=hoje(),l=contratosDoMes(ma).map(c=>({c,k:cobranca(c,ma)})).filter(({k})=>k.st==='aberto'&&(k.venc-h)/DIA<=3);
+    return l.length?`<h3 class="sec">Lembretes de vencimento (próximos 3 dias)</h3><div class="lista">${l.map(({c,k})=>`<button class="item" data-act="zap" data-id="${esc(c.id)}" data-m="${ma}" data-tipo="lembrete"><div class="tx"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><small>Vence ${esc(br(iso(k.venc)))} • ${esc(moeda(k.total))} • toque para enviar o lembrete</small></div><span class="tag" style="background:#1f9d55;color:#fff">WhatsApp</span></button>`).join('')}</div>`:''})()}
+  ${atr.length?`<h3 class="sec">Aluguéis em atraso</h3><div class="lista">${atr.map(({c,m,k})=>`<button class="item" data-act="cobm" data-id="${esc(c.id)}" data-m="${m}"><div class="tx"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><small>${esc(mesBr(m))} • ${k.st==='parcial'?'falta '+esc(moeda(k.falta))+(k.pg.previsao?' (combinado p/ '+esc(br(k.pg.previsao))+')':''):esc(moeda(k.total))+' com encargos'}</small></div><span class="tag w">${k.st==='parcial'?'Parcial':k.dias+' dias'}</span></button>`).join('')}</div>`:''}
+  ${(()=>{const l=S.contratos.filter(c=>c.status==='ativo'&&c.seguro_vencimento&&c.seguro_vencimento<=iso(new Date(Date.now()+30*DIA))).sort((a,b)=>a.seguro_vencimento.localeCompare(b.seguro_vencimento));
+    return l.length?`<h3 class="sec">Seguro incêndio vencendo em 30 dias ou vencido</h3><div class="lista">${l.map(c=>{const di=Math.round((pd(c.seguro_vencimento)-hoje())/DIA);return `<button class="item" data-act="abrir" data-t="contratos" data-id="${esc(c.id)}"><div class="tx"><strong>${esc(nomeImovel(c.imovel_id))} — ${esc(nomeInq(c.inquilino_id))}</strong><small>${esc(c.seguro_seguradora||'Apólice')} • vence ${esc(br(c.seguro_vencimento))}</small></div><span class="tag w">${di<0?'Vencido':di+' dias'}</span></button>`}).join('')}</div>`:''})()}
+  ${cv.length?`<h3 class="sec">IPTU e condomínio vencendo em 7 dias ou atrasados</h3><div class="lista">${cv.map(itemConta).join('')}</div>`:''}
+  ${rj.length?`<h3 class="sec">Reajustes próximos ou atrasados</h3><div class="lista">${rj.map(itemReaj).join('')}</div>`:''}
+  <h3 class="sec">Contratos ativos</h3>
+  <div class="lista">${at.length?ordContr().filter(c=>c.status==='ativo').map(itemContrato).join(''):'<p class="vazio">Nenhum contrato ativo. Comece cadastrando um imóvel e um inquilino.</p>'}</div>
+  <h3 class="sec">Documentos vencidos ou vencendo em 30 dias</h3>
+  <div class="lista">${docs.length?docs.map(d=>`<a class="item" style="text-decoration:none;color:inherit" href="/_blob/${encodeURIComponent(d.asset_id)}" target="_blank" rel="noopener"><div class="tx"><strong>${esc(d.nome)}</strong><small>${esc(d.categoria)} • validade ${esc(br(d.data_validade))}</small></div><span class="tag w">${d.data_validade<iso(hoje())?'Vencido':'Vencendo'}</span></a>`).join(''):'<p class="vazio">Nenhum documento vencendo.</p>'}</div>
+  ${(()=>{const b=S.config.find(d=>d.id==='backup'),dias=b?Math.floor((Date.now()-new Date(b.em))/DIA):null;
+    return `<h3 class="sec">Backup dos dados</h3><div class="bloco" style="margin-top:0${dias===null||dias>30?';border-color:var(--warn)':''}"><p style="margin:0 0 10px">${dias===null?'Você ainda não fez nenhum backup.':`Último backup há ${dias} dia(s).`} Os dados ficam guardados no app: se ele for apagado, eles vão junto. Baixe um backup pelo menos uma vez por mês e guarde no PC ou no Google Drive.</p>
+    <div class="acoes" style="justify-content:flex-start;flex-wrap:wrap">${dl?'<button class="pri" data-act="backup">Baixar backup</button><button data-act="dossietudo">Exportar toda a documentação (PDF)</button>':''}<label class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Restaurar backup<input type="file" id="bkArq" accept=".json,application/json" hidden></label><button class="ghost" data-act="lixeira">Lixeira (${S.lixeira.length})</button>${dl?'<button class="ghost" data-act="agenda">Lembretes na agenda</button>':''}</div>
+    <p class="dica">O backup leva todos os cadastros, pagamentos e históricos. Os arquivos anexados (PDFs e fotos) ficam no app; guarde cópias dos mais importantes.</p></div>`})()}`}
+
+const busca={};const norm=x=>semAc(String(x||'')).toLowerCase();
+function linhasLista(t){const q=norm(busca[t]),ok=txt=>!q||norm(txt).includes(q);let rows;
+  if(t==='contratos')rows=ordContr().filter(c=>ok(nomeImovel(c.imovel_id)+' '+nomeInq(c.inquilino_id))).map(itemContrato);
+  else if(t==='imoveis')rows=[...S.imoveis].filter(i=>ok([i.apelido,i.endereco,i.cidade].join(' '))).sort((a,b)=>(a.apelido||'').localeCompare(b.apelido||'','pt')).map(i=>`<button class="item" data-act="abrir" data-t="imoveis" data-id="${esc(i.id)}"><div class="tx"><strong>${esc(i.apelido)}</strong><small>${esc([i.endereco,i.cidade].filter(Boolean).join(' — ')||'Sem endereço')}</small></div></button>`);
+  else rows=[...S.inquilinos].filter(i=>ok([i.nome,i.cpf,i.telefone,i.conjuge_nome].join(' '))).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt')).map(i=>`<button class="item" data-act="abrir" data-t="inquilinos" data-id="${esc(i.id)}"><div class="tx"><strong>${esc(i.nome)}</strong><small>${esc(i.telefone||'Sem telefone')}</small></div></button>`);
+  return rows.length?rows.join(''):`<p class="vazio">${q?'Nada encontrado.':'Nada cadastrado ainda.'}</p>`}
+function telaLista(t){
+  const novo={contratos:'Novo contrato',imoveis:'Novo imóvel',inquilinos:'Novo inquilino'}[t];
+  let rows=[];
+  if(false)rows=ordContr().map(itemContrato);
+  else if(t==='imoveis')rows=[...S.imoveis].sort((a,b)=>(a.apelido||'').localeCompare(b.apelido||'','pt')).map(i=>`<button class="item" data-act="abrir" data-t="imoveis" data-id="${esc(i.id)}"><div class="tx"><strong>${esc(i.apelido)}</strong><small>${esc([i.endereco,i.cidade].filter(Boolean).join(' — ')||'Sem endereço')}</small></div></button>`);
+  else rows=[...S.inquilinos].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt')).map(i=>`<button class="item" data-act="abrir" data-t="inquilinos" data-id="${esc(i.id)}"><div class="tx"><strong>${esc(i.nome)}</strong><small>${esc(i.telefone||'Sem telefone')}</small></div></button>`);
+  const tit={contratos:'Contratos',imoveis:'Imóveis',inquilinos:'Inquilinos'}[t];
+  return `<div class="cab"><h2>${tit}</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${t==='contratos'?`<button data-act="assinatura">${ASS()?'Minha assinatura':'Cadastrar assinatura'}</button><button data-act="locador">${CONFL()?'Meus dados (locador)':'Cadastrar meus dados de locador'}</button>`:''}<button class="pri" data-act="novo" data-t="${t}">+ ${novo}</button></div></div>
+  <input id="busca" type="search" placeholder="Buscar ${tit.toLowerCase()}…" value="${esc(busca[t]||'')}" aria-label="Buscar" style="width:100%;min-height:44px;font-size:16px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:12px">
+  <div class="lista" id="listaRes">${linhasLista(t)}</div>`}
+
+let rAF=0;const agendarRender=()=>{if(!rAF)rAF=requestAnimationFrame(()=>{rAF=0;render()})};
+function render(){
+  document.querySelectorAll('#abas button,.bnav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  if(!root&&!carregado.size)return;
+  const ae=document.activeElement;if(ae&&ae.matches('#app input')){pend=true;return}
+  pend=false;
+  $('#app').innerHTML=tab==='painel'?telaPainel():tab==='reajustes'?telaReajustes():tab==='cobranca'?telaCobranca():tab==='relatorios'?telaRelatorios():telaLista(tab);
+}
+
+// ---------- formulário ----------
+function extrasHtml(){
+  if(!modal||!CFG[modal.t])return'';
+  if(!modal.id)return'<p class="dica" style="margin-top:12px">Salve o cadastro para anexar documentos.</p>';
+  let h='';
+  if(modal.t==='contratos'){const c=S.contratos.find(x=>x.id===modal.id),e=c&&estadia(c);
+    if(e)h+=`<div class="bloco"><h3>Tempo de estadia</h3><div class="barra${e.alerta?' w':''}"><i style="width:${(e.prog*100).toFixed(1)}%"></i></div>
+      <p style="margin:10px 0 0">Início: ${esc(br(iso(e.i)))} • Fim do prazo: ${esc(br(iso(e.f)))}<br>Já se passaram: ${esc(e.dec)}</p>
+      <p class="forte${e.alerta?' w':''}" style="margin:4px 0 0">${esc(e.txt)}</p></div>`;
+    if(c&&c.status==='ativo')h+=`<div class="bloco"><div class="dh"><h3>WhatsApp do inquilino</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-act="zap" data-id="${esc(modal.id)}" data-tipo="livre">Mensagens prontas</button>${dl?'<button class="pri" data-act="pacote">Enviar pacote ao app do inquilino</button>':''}</div></div><p class="dica" style="margin:0">Lembretes, cobranças, notificação, seguro, vistoria, renovação e manutenção. O pacote leva só os dados deste contrato para o app LHDF Inquilino.</p></div>`;
+    if(c&&c.status==='ativo')h+=`<div class="bloco"><h3>Fim do contrato</h3><p class="dica">${e&&e.rest<0&&!c.indeterminado?'O prazo já venceu: renove, siga por prazo indeterminado ou encerre.':'Renovar o prazo ou registrar a saída do inquilino com o acerto final.'}</p><div class="acoes" style="justify-content:flex-start;flex-wrap:wrap"><button data-act="renovar">Renovar / prazo indeterminado</button><button class="ghost perigo" data-act="encerrar">Encerrar contrato (entrega das chaves)</button></div></div>`;
+    if(c&&c.status==='encerrado'&&c.acerto)h+=`<div class="bloco"><h3>Contrato encerrado</h3><p style="margin:0">Entrega das chaves: ${esc(br(c.data_saida))} • Saldo do acerto: <strong>${esc(moeda(Math.abs(c.acerto.saldo)))}</strong> ${c.acerto.saldo>=0?'a receber do inquilino':'a devolver ao inquilino'}</p></div>`;
+    if(c&&c.renovado_para)h+=`<p class="dica">Este contrato foi renovado. O novo está na lista de contratos.</p>`;
+    if(c){const chs=S.chamados.filter(x=>x.contrato_id===c.id).sort((a,b)=>(a.status==='resolvido')-(b.status==='resolvido')||(b.data||'').localeCompare(a.data||''));
+      h+=`<div class="bloco"><div class="dh"><h3>Manutenção</h3><button data-act="chnovo">Registrar pedido</button></div>${chs.length?'<ul style="list-style:none;padding:0;margin:6px 0 0">'+chs.map(x=>`<li style="border-top:1px solid var(--line)"><button class="item" style="padding:10px 0;min-height:52px" data-act="chabrir" data-v="${esc(x.id)}"><div class="tx"><strong>${esc(x.titulo)}</strong><small>${esc(br(x.data))}${x.origem==='inquilino'?' • enviado pelo inquilino':''}${x.custo?' • '+esc(moeda(x.custo)):''}</small></div><span class="tag${x.status==='resolvido'?'':' w'}">${x.status==='resolvido'?'Resolvido':x.status==='agendado'?'Agendado':'Em aberto'}</span></button></li>`).join('')+'</ul>':'<p class="dica" style="margin:4px 0 0">Nenhum pedido. Os enviados pelo app do inquilino entram por "Colar código do inquilino".</p>'}</div>`}
+    if(c){const sv=c.seguro_vencimento,di=sv?Math.round((pd(sv)-hoje())/DIA):null;
+      h+=`<div class="bloco"><div class="dh"><h3>Seguro incêndio</h3>${c.status==='ativo'?`<button data-act="zap" data-id="${esc(modal.id)}" data-tipo="seguro">Pedir apólice no WhatsApp</button>`:''}</div><p style="margin:0" class="${di!=null&&di<=30?'forte w':'dica'}">${sv?`${esc(c.seguro_seguradora||'Apólice')}${c.seguro_apolice?' nº '+esc(c.seguro_apolice):''} • ${di<0?'VENCIDO há '+(-di)+' dias':'vence em '+esc(br(sv))+(di<=30?' ('+di+' dias)':'')}`:'Sem apólice cadastrada. Preencha os campos de seguro acima e anexe a apólice em Documentos.'}</p></div>`;
+      const vts=S.vistorias.filter(v=>v.contrato_id===c.id).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+      h+=`<div class="bloco"><div class="dh"><h3>Vistorias</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-act="vsnova" data-tipo="entrada">Nova de entrada</button><button data-act="vsnova" data-tipo="saida">Nova de saída</button><button class="ghost" data-act="vsnova" data-tipo="periodica">Periódica</button></div></div>
+      ${vts.length?'<ul style="list-style:none;padding:0;margin:8px 0 0">'+vts.map(v=>{const p=(v.comodos||[]).reduce((n,cm)=>n+cm.itens.filter(i=>i.e==='ruim').length,0);return `<li style="border-top:1px solid var(--line)"><button class="item" style="padding:10px 0;min-height:52px" data-act="vsabrir" data-v="${esc(v.id)}"><div class="tx"><strong>${esc(TIPO_VS[v.tipo]||v.tipo)} — ${esc(br(v.data))}</strong><small>${(v.comodos||[]).length} cômodos • ${(v.comodos||[]).reduce((n,cm)=>n+(cm.fotos||[]).length,0)} fotos${p?` • ${p} item(ns) ruim`:''}</small></div></button></li>`}).join('')+'</ul>':'<p class="dica" style="margin:6px 0 0">Nenhuma vistoria. Faça a de entrada na entrega das chaves e a de saída na devolução: o app compara as duas.</p>'}</div>`}
+    h+=`<div class="bloco"><div class="dh"><h3>Dossiê completo</h3>${dl?'<button data-act="dossie">Exportar documentação em PDF</button>':''}</div><p class="dica" style="margin:0">Um PDF com dados do imóvel, inquilino e contrato, reajustes, pagamentos, IPTU/condomínio e todos os documentos anexados (PDFs e fotos).</p></div>`;
+    h+=`<div class="bloco"><div class="dh"><h3>Contrato de locação</h3><button class="pri" data-act="gerarct">Gerar contrato</button></div><p class="dica">Monta o contrato com os dados do locador, do inquilino, dos fiadores e do imóvel.</p></div>`;
+    const hs=S.reajustes.filter(r=>r.contrato_id===modal.id).sort((a,b)=>b.aniversario.localeCompare(a.aniversario));
+    h+=`<div class="bloco"><div class="dh"><h3>Reajustes</h3>${c&&c.status==='ativo'?`<button data-act="reaj" data-id="${esc(modal.id)}">Próximo reajuste</button>`:''}</div>
+      ${hs.length?'<ul style="list-style:none;padding:0;margin:8px 0 0">'+hs.map(r=>`<li style="padding:8px 0;border-top:1px solid var(--line)">${esc(br(r.aniversario))} • ${esc(r.indice)} ${esc(pctBr(r.percentual))} • ${esc(moeda(r.valor_antes))} → <strong>${esc(moeda(r.valor_depois))}</strong></li>`).join('')+'</ul>':'<p class="dica">Nenhum reajuste aplicado ainda.</p>'}</div>`}
+  if(modal.t==='contas'){const k=S.contas.find(x=>x.id===modal.id);if(k&&k.linha_digitavel)h+=`<div class="bloco"><h3>Código de barras</h3><textarea id="ldTxt" rows="2" readonly style="width:100%;font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card)">${esc(k.linha_digitavel)}</textarea><div class="acoes"><button data-act="copiarld">Copiar código</button></div></div>`}
+  const ent=CFG[modal.t].ent;
+  const ds=S.documentos.filter(d=>d.entidade===ent&&d.entidade_id===modal.id).sort((a,b)=>(b.criado_em||'').localeCompare(a.criado_em||''));
+  h+=`<div class="bloco docs"><div class="dh"><h3>Documentos</h3>${assets?'<label class="btn">Anexar arquivo ou foto<input type="file" id="arq" hidden></label>':''}</div>
+    ${!assets?'<p class="dica">Anexos indisponíveis nesta visualização.</p>':''}
+    ${novoArq?`<div class="grade" style="margin-top:12px">
+      <div class="campo"><label for="dNome">Nome</label><input id="dNome" value="${esc(novoArq.name.replace(/\.[^.]+$/,''))}"></div>
+      <div class="campo"><label for="dCat">Categoria</label><select id="dCat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="campo"><label for="dVal">Validade (opcional)</label><input id="dVal" type="date"></div></div>
+      <div class="acoes"><button data-act="cancdoc">Cancelar</button><button class="pri" data-act="salvadoc" id="btnDoc">Enviar documento</button></div>`:''}
+    ${ds.length?'<ul>'+ds.map(d=>`<li><a href="/_blob/${encodeURIComponent(d.asset_id)}" target="_blank" rel="noopener">${esc(d.nome)}</a><small>${esc(d.categoria)}${d.data_validade?' • validade '+esc(br(d.data_validade)):''}</small><button class="ghost perigo" data-act="excdoc" data-id="${esc(d.id)}">Excluir</button></li>`).join('')+'</ul>':'<p class="dica">Nenhum documento anexado.</p>'}
+  </div>`;
+  return h}
+const atualizarExtras=()=>{const x=$('#extras');if(x)x.innerHTML=extrasHtml()};
+
+function abrirForm(t,id,vals){
+  if(t==='contratos'&&(!S.imoveis.length||!S.inquilinos.length)){toast('Cadastre antes pelo menos um imóvel e um inquilino.');return}
+  if((t==='contas'||t==='despesas')&&!S.imoveis.length){toast('Cadastre antes um imóvel.');return}
+  const reg=id?S[t].find(x=>x.id===id):null;if(id&&!reg)return;
+  modal={t,id:id||null};novoArq=null;
+  const v=vals||{};
+  const grupos=[{t:null,h:[],cheio:false}];
+  CFG[t].campos().forEach(([k,r,tp='texto',ob,op,pad])=>{if(k==='§'){grupos.push({t:r,h:[],cheio:false});return}
+    const g=grupos.at(-1),vv=k in v?v[k]:reg?reg[k]:null;if(vv!=null&&vv!==''&&!['multa_percent','honorarios_percent','juros_mes_percent'].includes(k))g.cheio=true;
+    g.h.push(campoHtml([k,r,tp,ob,op,pad]))});
+  const campos=grupos[0].h.join('')+'</div>'+grupos.slice(1).map(g=>`<details class="secf"${g.cheio&&!reg?' open':''}><summary>${esc(g.t)}${g.cheio?' <span class="dica">• preenchido</span>':''}</summary><div class="grade">${g.h.join('')}</div></details>`).join('')+'<div>';
+  function campoHtml([k,r,tp='texto',ob,op,pad]){
+    const val=k in v?v[k]:reg?reg[k]:pad;const f='f_'+k,rq=ob?' required':'';
+    let inp;
+    if(tp==='opcoes')inp=`<select id="${f}" name="${k}"${rq}><option value="">Selecione…</option>${op.map(([a,b])=>`<option value="${esc(a)}"${a==val?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+    else if(tp==='multi')inp=`<textarea id="${f}" name="${k}" rows="3">${esc(val)}</textarea>`;
+    else inp=`<input id="${f}" name="${k}" type="${tp==='data'?'date':'text'}" inputmode="${tp==='int'?'numeric':tp==='dec'?'decimal':'text'}" value="${esc(tp==='dec'?decBr(val):val)}"${rq}>`;
+    return `<div class="campo${tp==='multi'?' largo':''}"><label for="${f}">${esc(r)}${ob?' *':''}</label>${inp}</div>`}
+  $('#janela').innerHTML=`<form id="frm" novalidate><header><h2>${reg?'':'Novo: '}${CFG[t].titulo}</h2>
+    ${reg?'<button type="button" class="ghost perigo" data-act="excluir">Excluir</button>':''}
+    <button type="button" class="ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+    <div class="grade">${campos}</div>
+    <div class="acoes"><button type="button" data-act="fechar">Cancelar</button><button class="pri" type="submit">Salvar</button></div></form>
+    <div id="extras">${extrasHtml()}</div>`;
+  $('#modal').classList.add('on');$('#janela').scrollIntoView({block:'start'});
+}
+const fechar=()=>{modal=null;novoArq=null;$('#modal').classList.remove('on')};
+const valsForm=()=>{const f=$('#frm');if(!f)return{};const o={};for(const el of f.elements)if(el.name)o[el.name]=el.value;return o};
+
+async function salvar(){
+  const f=$('#frm'),t=modal.t,o={};
+  for(const[k,r,tp='texto',ob]of camposDe(t)){
+    const raw=f.elements[k].value.trim();
+    let val=raw===''?null:tp==='int'?Number(raw):tp==='dec'?num(raw):raw;
+    if(raw!==''&&(tp==='int'||tp==='dec')&&(isNaN(val)||(tp==='int'&&!Number.isInteger(val)))){toast(`Valor inválido em "${r}"`);f.elements[k].closest('details')?.setAttribute('open','');f.elements[k].focus();return}
+    if(ob&&val==null){toast(`Preencha "${r}"`);f.elements[k].closest('details')?.setAttribute('open','');f.elements[k].focus();return}
+    o[k]=val}
+  if(t==='contratos'&&(o.dia_vencimento<1||o.dia_vencimento>31)){toast('Dia do vencimento deve ser de 1 a 31');return}
+  if(t==='contratos'&&!modal.id&&!o.cobrar_desde&&o.data_inicio){const p=iso(new Date(hoje().getFullYear(),hoje().getMonth(),1));if(o.data_inicio<p){o.cobrar_desde=p;setTimeout(()=>toast('Contrato antigo: o app vai controlar cobranças a partir deste mês. Dá para mudar no campo "Controlar cobranças a partir de".'),900)}}
+  o.atualizado_em=new Date().toISOString();
+  const ref=modal.id?root.collection(t).doc(modal.id):root.collection(t).doc();
+  try{await ref.set(o);const novo=!modal.id;fechar();toast('Salvo');if(novo&&t!=='contratos')setTimeout(()=>abrirForm(t,ref.id),300)}
+  catch(e){toast('Erro ao salvar: '+(e.message||e.code))}
+}
+
+function confirmar(msg){return new Promise(res=>{$('#confTxt').textContent=msg;$('#conf').classList.add('on');
+  const fim=v=>{$('#conf').classList.remove('on');res(v)};$('#confSim').onclick=()=>fim(true);$('#confNao').onclick=()=>fim(false)})}
+
+async function salvarDoc(){
+  if(!novoArq||!modal)return;const b=$('#btnDoc');b.disabled=true;b.textContent='Enviando…';
+  try{
+    const up=await assets.upload(novoArq);
+    await root.collection('documentos').doc().set({entidade:CFG[modal.t].ent,entidade_id:modal.id,
+      nome:$('#dNome').value.trim()||novoArq.name,categoria:$('#dCat').value,data_validade:$('#dVal').value||null,
+      asset_id:up.id,tipo:up.contentType||novoArq.type||'',criado_em:new Date().toISOString()});
+    novoArq=null;atualizarExtras();toast('Documento anexado')}
+  catch(e){toast('Erro ao enviar: '+(e.message||e.code));b.disabled=false;b.textContent='Enviar documento'}
+}
+
+// ---------- eventos ----------
+document.addEventListener('click',async ev=>{
+  const tb=ev.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;render();return}
+  const el=ev.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act;
+  if(a==='novo')abrirForm(el.dataset.t);
+  else if(a==='abrir')abrirForm(el.dataset.t,el.dataset.id);
+  else if(a==='fechar')fechar();
+  else if(a==='excluir'){const uso=modal.t==='imoveis'?S.contratos.filter(c=>c.imovel_id===modal.id).length+S.contas.filter(k=>k.imovel_id===modal.id).length+S.despesas.filter(x=>x.imovel_id===modal.id).length
+      :modal.t==='inquilinos'?S.contratos.filter(c=>c.inquilino_id===modal.id).length:modal.t==='contratos'?S.pagamentos.filter(p=>p.contrato_id===modal.id).length:0;
+    if(uso){toast(modal.t==='contratos'?'Este contrato tem pagamentos registrados. Use "Encerrar contrato" em vez de excluir.':`Não dá para excluir: há ${uso} registro(s) ligados a este cadastro (contratos, contas ou despesas).`);return}
+    if(await confirmar('Excluir este cadastro? Ele fica 30 dias na lixeira.')){try{const r=S[modal.t].find(x=>x.id===modal.id)||{},t=modal.t;fechar();await aLixeira(t,r.id,`${NOME_COL[t]||''}: ${r.apelido||r.nome||r.descricao||(r.tipo?r.tipo+' '+(r.referencia||''):'')||nomeInq(r.inquilino_id)}`)}catch(e){toast('Erro: '+(e.message||e.code))}}}
+  else if(a==='reaj')abrirReajuste(el.dataset.id);
+  else if(a==='cob')abrirCobranca(el.dataset.id);
+  else if(a==='cobm'){mesSel=el.dataset.m;abrirCobranca(el.dataset.id)}
+  else if(a==='mes'){mesSel=mesMais(mesSel||mesAtual(),+el.dataset.v);render()}
+  else if(a==='cfgpix')abrirConfig();
+  else if(a==='manual')abrirManual();
+  else if(a==='mais')abrirMais();
+  else if(a==='irtab'){tab=el.dataset.v;fechar();render();scrollTo(0,0)}
+  else if(a==='lixeira')abrirLixeira();
+  else if(a==='lixrest'){await restaurarLixo(el.dataset.id);setTimeout(abrirLixeira,300)}
+  else if(a==='lixdel'){const l=S.lixeira.find(x=>x.id===el.dataset.id);if(l&&await confirmar(`Apagar "${l.rotulo||'item'}" de vez? Não dá para desfazer.`)){await excluirLixoDef(l);setTimeout(abrirLixeira,300)}}
+  else if(a==='colarcod')abrirColarCod();
+  else if(a==='lercod')lerCod();
+  else if(a==='aplicacod')aplicarCod();
+  else if(a==='chnovo')abrirChamadoL(modal.id);
+  else if(a==='chabrir')abrirChamadoL(modal.id,el.dataset.v);
+  else if(a==='chsalva')salvarChamadoL();
+  else if(a==='chdel'){const x=S.chamados.find(y=>y.id===modal.cham),cid=modal.id;if(x&&await confirmar('Excluir este pedido? Fica 30 dias na lixeira.')){await aLixeira('chamados',x.id,x.titulo);abrirForm('contratos',cid)}}
+  else if(a==='agenda')exportarAgenda();
+  else if(a==='pacote')enviarPacote(modal.id);
+  else if(a==='pkarq'){try{await dl.save({filename:pacoteEnviar.nome,data:new Blob([JSON.stringify(pacoteEnviar.o)],{type:'application/json'})});toast('Arquivo baixado: envie pelo WhatsApp (clipe › Documento).')}catch{toast('Download cancelado ou bloqueado.')}}
+  else if(a==='copiarpk')copiar('#pkTxt','Mensagem copiada');
+  else if(a==='vsnova')novaVistoria(modal.id,el.dataset.tipo);
+  else if(a==='vsabrir')abrirVistoria(modal.id,el.dataset.v);
+  else if(a==='vssalva')salvarVistoria();
+  else if(a==='vspdf')laudoPdf();
+  else if(a==='vsaddc'){const n=$('#vsNovo').value.trim();if(!n){toast('Digite o nome do cômodo');return}modal.vs.comodos.push(novoComodo(n));renderVistoria()}
+  else if(a==='vsdelc'){const i=+el.dataset.i;if(await confirmar(`Remover o cômodo "${modal.vs.comodos[i].nome}" desta vistoria?`)){modal.vs.comodos.splice(i,1);renderVistoria()}}
+  else if(a==='vsdelf'){const[ci,fi]=el.dataset.i.split('.').map(Number);modal.vs.comodos[ci].fotos.splice(fi,1);renderVistoria()}
+  else if(a==='vsdel'){if(await confirmar('Excluir esta vistoria? Ela fica 30 dias na lixeira.')){const v=modal.vs;try{const cid=modal.id;await aLixeira('vistorias',v.id,`${TIPO_VS[v.tipo]||'Vistoria'} ${br(v.data)}`);abrirForm('contratos',cid)}catch(e){toast('Erro: '+(e.message||e.code))}}}
+  else if(a==='dossie'){const c=S.contratos.find(x=>x.id===modal.id);exportarDossie([modal.id],`Dossie ${semAc(nomeInq(c?.inquilino_id))} ${c?.data_inicio||''}.pdf`)}
+  else if(a==='dossietudo'){const ids=[...S.contratos].sort((x,y)=>(x.status||'').localeCompare(y.status||'')||(y.data_inicio||'').localeCompare(x.data_inicio||'')).map(c=>c.id);
+    if(await confirmar(`Exportar a documentação de ${ids.length} contrato(s), com todos os anexos, em um único PDF? Pode levar alguns minutos.`))exportarDossie(ids,`Documentacao completa LHDF ${iso(hoje())}.pdf`)}
+  else if(a==='assinatura')abrirAssinatura();
+  else if(a==='sgsalva')salvarAssinatura();
+  else if(a==='sglimpa'){const cv=$('#sgCv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);modal.des=false}
+  else if(a==='sgdel'){if(await confirmar('Remover sua assinatura dos próximos PDFs?')){try{await root.collection('config').doc('assinatura').delete();fechar();toast('Assinatura removida')}catch(e){toast('Erro: '+(e.message||e.code))}}}
+  else if(a==='zap')abrirZap(el.dataset.id,el.dataset.tipo,el.dataset.m);
+  else if(a==='copiarzp')copiar('#zpTxt','Mensagem copiada');
+  else if(a==='locador')abrirLocador();
+  else if(a==='pagaresto')pagarResto();
+  else if(a==='encerrar')abrirEncerrar(modal.id);
+  else if(a==='confencerrar')confirmarEncerrar();
+  else if(a==='copiarac')copiar('#acTxt','Termo copiado');
+  else if(a==='pdfac')baixarTexto('#acTxt',`Termo de entrega ${semAc(nomeInq(S.contratos.find(x=>x.id===modal.id)?.inquilino_id))}.pdf`);
+  else if(a==='renovar')abrirRenovar(modal.id);
+  else if(a==='indeterm'){try{await root.collection('contratos').doc(modal.id).update({indeterminado:true,atualizado_em:new Date().toISOString()});toast('Contrato segue por prazo indeterminado');abrirForm('contratos',modal.id)}catch(e){toast('Erro: '+(e.message||e.code))}}
+  else if(a==='confrenovar')confirmarRenovar();
+  else if(a==='copiarrn')copiar('#rnTxt','Termo copiado');
+  else if(a==='pdfrn')baixarTexto('#rnTxt',`Termo aditivo ${semAc(nomeInq(S.contratos.find(x=>x.id===modal.id)?.inquilino_id))}.pdf`);
+  else if(a==='backup')fazerBackup();
+  else if(a==='salvaloc')salvarLocador();
+  else if(a==='gerarct')abrirContrato(modal.id);
+  else if(a==='copiarct')copiar('#ctTxt','Contrato copiado');
+  else if(a==='pdfct')baixarContrato();
+  else if(a==='anexct')anexarContrato();
+  else if(a==='anorel'){anoRel=+el.dataset.v;render()}
+  else if(a==='csvir')csvIR();
+  else if(a==='pdfir')pdfIR();
+  else if(a==='salvacfg')salvarCfg();
+  else if(a==='pagar')pagar();
+  else if(a==='copiarpx')copiar('#pxCode','Código Pix copiado');
+  else if(a==='copiarrc')copiar('#rcTxt','Recibo copiado');
+  else if(a==='copiarld')copiar('#ldTxt','Código copiado');
+  else if(a==='pdfrc'){const c=S.contratos.find(x=>x.id===modal.id),k=c&&cobranca(c,modal.mes);if(k?.pg)reciboPdf(c,modal.mes,k.pg)}
+  else if(a==='desfazpg'){if(await confirmar('Desfazer este pagamento? O recibo deixa de valer (fica 30 dias na lixeira).')){try{await aLixeira('pagamentos',`${modal.id}_${modal.mes}`,`Pagamento ${mesBr(modal.mes)} — ${nomeInq(S.contratos.find(x=>x.id===modal.id)?.inquilino_id)}`);setTimeout(()=>modal&&abrirCobranca(modal.id),300)}catch(e){toast('Erro: '+(e.message||e.code))}}}
+  else if(a==='aplicar')aplicarReaj(el.dataset.id);
+  else if(a==='usarpct'){const v=num($('#rjPct').value);if(isNaN(v)||v<-50||v>100){toast('Percentual inválido');return}abrirReajuste(modal.id,v)}
+  else if(a==='limparpct')abrirReajuste(modal.id);
+  else if(a==='copiar'){try{await navigator.clipboard.writeText($('#rjCarta').value);toast('Carta copiada')}catch{$('#rjCarta').select();toast('Selecionei o texto: use Ctrl+C')}}
+  else if(a==='idx'){idxSel=el.dataset.v;render()}
+  else if(a==='ano'){anoSel=+el.dataset.v;render()}
+  else if(a==='iridx'){idxSel=el.dataset.v;anoSel=+el.dataset.ano;fechar();tab='reajustes';render()}
+  else if(a==='cancdoc'){novoArq=null;atualizarExtras()}
+  else if(a==='salvadoc')salvarDoc();
+  else if(a==='excdoc'){const d=S.documentos.find(x=>x.id===el.dataset.id);if(!d)return;
+    if(await confirmar(`Excluir o documento "${d.nome}"? Ele fica 30 dias na lixeira.`)){try{await aLixeira('documentos',d.id,d.nome)}catch(e){toast('Erro: '+(e.message||e.code))}}}
+});
+document.addEventListener('submit',ev=>{if(ev.target.id==='frm'){ev.preventDefault();salvar()}});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(modal?.t==='vistoria'){const v=modal.vs;
+    if(t.dataset.vi){const[ci,ii]=t.dataset.vi.split('.').map(Number);v.comodos[ci].itens[ii].e=t.value;t.style.color=t.value==='ruim'?'var(--warn)':'';t.style.fontWeight=t.value==='ruim'?'700':'';if(v.tipo==='saida')renderVistoria();return}
+    if(t.dataset.vf&&t.files.length){fotosVistoria(+t.dataset.vf,[...t.files]);return}
+    if(t.id==='vsTipo'){v.tipo=t.value;renderVistoria();return}}
+  if(ev.target.dataset?.mes){salvarIndice(ev.target);return}
+  if(ev.target.id==='cpArq'&&ev.target.files[0]){anexarComprovante(ev.target.files[0]);return}
+  if(ev.target.id==='raArq'&&ev.target.files[0]){anexarComprovante(ev.target.files[0],'Recibo assinado');return}
+  if(ev.target.id==='zpTipo'||ev.target.id==='zpMes'){const c=S.contratos.find(x=>x.id===modal?.id);if(c&&$('#zpMes').value){modal.tipo=$('#zpTipo').value;modal.mes=$('#zpMes').value;$('#zpTxt').value=textoZap(c,modal.tipo,modal.mes);atualizaZapLink()}return}
+  if(ev.target.id==='bkArq'&&ev.target.files[0]){restaurarBackup(ev.target.files[0]);ev.target.value='';return}
+  if(ev.target.id==='rjNeg'){const c=S.contratos.find(x=>x.id===modal?.id),r=c&&reajInfo(c);if(r){const v=ev.target.value==='reduzir'?r.depois:r.antes;$('#rjNovo').textContent=moeda(v);$('#rjCarta').value=cartaTxt(c,r,v);const z=$('#rjZap');if(z){const u=new URL(z.href);u.searchParams.set('text',$('#rjCarta').value);z.href=u}}return}
+  if(ev.target.id==='arq'&&ev.target.files[0]){novoArq=ev.target.files[0];atualizarExtras()}});
+document.addEventListener('focusout',ev=>{if(pend&&ev.target.matches('#app input'))setTimeout(render,50)});
+document.addEventListener('input',ev=>{if(ev.target.id==='busca'){busca[tab]=ev.target.value;$('#listaRes').innerHTML=linhasLista(tab);return}if(modal?.t==='vistoria'){const t=ev.target,v=modal.vs;
+    if(t.dataset.vc)v.comodos[+t.dataset.vc].nome=t.value;else if(t.dataset.vo){const[ci,ii]=t.dataset.vo.split('.').map(Number);v.comodos[ci].itens[ii].o=t.value}
+    else if(t.id==='vsData')v.data=t.value;else if(t.id==='vsResp')v.responsavel=t.value;else if(t.id==='vsObs')v.obs=t.value}
+  if(ev.target.id==='zpTxt')atualizaZapLink();if(/^ac/.test(ev.target.id)&&ev.target.id!=='acTxt')recalcAcerto();if(/^rn(Ini|Prazo|Valor)$/.test(ev.target.id))aditivoTxt();
+  if(ev.target.id==='rjCarta'){const z=$('#rjZap');if(z){const u=new URL(z.href);u.searchParams.set('text',ev.target.value);z.href=u}}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&modal&&!$('#conf').classList.contains('on'))fechar()});
+$('#modal').addEventListener('click',ev=>{if(ev.target.id==='modal')fechar()});
+
+// ---------- dados ----------
+async function iniciar(){
+  const timer=setTimeout(()=>status('Sem resposta do armazenamento ainda — os dados podem estar desatualizados.'),10000);
+  db=await claude.use('db');const user=await claude.use('user');assets=await claude.use('assets');dl=await claude.use('downloads');
+  const uid=db&&user?await user.id():null;
+  if(!db||!uid){clearTimeout(timer);status('Armazenamento indisponível');aviso('Para salvar, abra este app logado na sua conta do Claude.');$('#app').innerHTML='<p class="vazio">Sem acesso ao armazenamento nesta visualização.</p>';return}
+  root=db.doc('data/users/'+uid+'/aluguel');
+  for(const t of TAB){
+    root.collection(t).onSnapshot(s=>{
+      S[t]=s.docs.map(d=>({...d.data(),id:d.id}));MEMO.clear();
+      if(!s.metadata.fromCache)carregado.add(t);
+      if(carregado.size===TAB.length){clearTimeout(timer);status('Salvo na sua conta • sincroniza no PC e no celular');purgarLixeira()}
+      agendarRender();if(modal&&modal.id&&(t==='documentos'||t==='contratos'||t==='reajustes'))atualizarExtras();
+      if(restaurar&&carregado.size===TAB.length){const r=restaurar;restaurar=null;r.t==='reajuste'?abrirReajuste(r.id,r.p??undefined):r.t==='cobranca'?(mesSel=r.m||mesSel,abrirCobranca(r.id)):r.t==='config'?abrirConfig():r.t==='locador'?abrirLocador():r.t==='manual'?abrirManual():r.t==='assinatura'?abrirAssinatura():r.t==='vistoria'?abrirVistoria(r.id,null,r.vs):r.t==='zap'?abrirZap(r.id,null,r.m):r.t==='encerrar'?abrirEncerrar(r.id):r.t==='renovar'?abrirRenovar(r.id):r.t==='contrato'?abrirContrato(r.id):abrirForm(r.t,r.id,r.v)}
+    },e=>{clearTimeout(timer);status('Erro no armazenamento: '+(e.message||e.code))});
+  }
+}
+
+const h=window.claude?.hot;
+h?.snapshot?.(()=>({tab,mesSel,modal:modal?{t:modal.t,id:modal.id,m:modal.mes||null,p:modal.pct??null,vs:modal.t==='vistoria'?modal.vs:null,v:valsForm()}:null}));
+const boot=d=>{prepararLogo();carregarIndices();if(d?.tab)tab=d.tab;if(d?.mesSel)mesSel=d.mesSel;restaurar=d?.modal||null;render();iniciar()};
+h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script>
+</body>
+</html>

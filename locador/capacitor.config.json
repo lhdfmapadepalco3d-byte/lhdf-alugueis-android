@@ -1,0 +1,8 @@
+{
+  "appId": "com.lhdf.alugueis",
+  "appName": "LHDF Aluguéis",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#070c20"
+  }
+}

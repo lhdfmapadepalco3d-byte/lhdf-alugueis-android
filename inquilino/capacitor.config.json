@@ -1,0 +1,8 @@
+{
+  "appId": "com.lhdf.inquilino",
+  "appName": "LHDF Inquilino",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b1a1f"
+  }
+}
